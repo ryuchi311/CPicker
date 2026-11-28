@@ -1,0 +1,449 @@
+import { create } from 'zustand';
+import type { AuditLog, DrawConfig, Entry, Filters, SavedProject, Settings, UserProfile, VideoFetchStatus, VideoInfo } from './types';
+import { DEFAULT_FILTERS, ENTRY_FIELDS } from './types';
+import { YouTubeApiError, YouTubeClient, FRIENDLY_ERRORS, type ParsedVideoRef } from './lib/youtube';
+import { clearKey, loadStoredKey, storeKey, type KeyPersistence } from './lib/keyStorage';
+import { loadQuota, pacificDate, saveQuota, type QuotaState } from './lib/quota';
+import { DEFAULT_EXPORT_COLUMNS } from './lib/export';
+import type { DrawState } from './lib/picker';
+import * as api from './lib/api';
+import { buildSampleDataset } from './lib/sample';
+
+export type View = 'key' | 'videos' | 'analyze' | 'draw' | 'export';
+export type KeyStatus = 'none' | 'untested' | 'testing' | 'valid' | 'invalid' | 'quota' | 'error';
+
+export interface FetchOptions {
+  includeReplies: boolean;
+  cap: number;
+  order: 'time' | 'relevance';
+}
+
+export interface Toast {
+  id: number;
+  kind: 'info' | 'success' | 'error';
+  text: string;
+}
+
+const SETTINGS_KEY = 'ycp.settings';
+
+function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      const s = JSON.parse(raw) as Partial<Settings>;
+      return {
+        theme: s.theme === 'light' || s.theme === 'dark' ? s.theme : 'system',
+        exportColumns: Array.isArray(s.exportColumns) ? s.exportColumns.filter((c) => ENTRY_FIELDS.includes(c)) : DEFAULT_EXPORT_COLUMNS,
+      };
+    }
+  } catch {
+    /* ignore */
+  }
+  return { theme: 'system', exportColumns: DEFAULT_EXPORT_COLUMNS };
+}
+
+interface State {
+  view: View;
+  // key
+  apiKey: string | null;
+  keyPersistence: KeyPersistence;
+  keyStatus: KeyStatus;
+  keyMessage: string;
+  quota: QuotaState;
+  // data
+  videos: VideoInfo[];
+  entries: Entry[];
+  fetchStatus: Record<string, VideoFetchStatus>;
+  fetching: boolean;
+  previewing: boolean;
+  previewError: string | null;
+  fetchOptions: FetchOptions;
+  // filtering
+  filters: Filters;
+  excludedIds: Set<string>;
+  selectedIds: Set<string>;
+  // drawing
+  drawConfig: DrawConfig;
+  draw: DrawState | null;
+  sessionHistory: AuditLog[];
+  // settings & account
+  settings: Settings;
+  auth: {
+    checked: boolean;
+    enabled: boolean;
+    provider: 'none' | 'google' | 'auth0';
+    user: UserProfile | null;
+    login?: () => void;
+    logout?: () => void;
+  };
+  projects: SavedProject[];
+  remoteHistory: AuditLog[];
+  toasts: Toast[];
+}
+
+interface Actions {
+  setView: (v: View) => void;
+  toast: (kind: Toast['kind'], text: string) => void;
+  dismissToast: (id: number) => void;
+  // key
+  saveKey: (key: string, persistence: KeyPersistence) => Promise<boolean>;
+  testKey: () => Promise<void>;
+  removeKey: () => void;
+  addQuota: (units: number) => void;
+  client: () => YouTubeClient | null;
+  // videos
+  previewVideos: (refs: ParsedVideoRef[]) => Promise<void>;
+  removeVideo: (id: string) => void;
+  setFetchOptions: (o: Partial<FetchOptions>) => void;
+  fetchAll: () => Promise<void>;
+  cancelFetch: () => void;
+  importData: (videos: VideoInfo[], entries: Entry[], replace: boolean) => void;
+  loadSample: () => void;
+  clearData: () => void;
+  // filters
+  setFilters: (f: Partial<Filters>) => void;
+  resetFilters: () => void;
+  addIncludeKeyword: (k: string) => void;
+  setSelected: (ids: Set<string>) => void;
+  excludeIds: (ids: string[]) => void;
+  includeIds: (ids: string[]) => void;
+  clearExclusions: () => void;
+  // draw
+  setDrawConfig: (c: Partial<DrawConfig>) => void;
+  setDraw: (d: DrawState | null) => void;
+  recordHistory: (a: AuditLog) => void;
+  // settings / account
+  setTheme: (t: Settings['theme']) => void;
+  setExportColumns: (c: (keyof Entry)[]) => void;
+  initAuth: () => Promise<void>;
+  setAuth0: (a: { enabled: boolean; user: UserProfile | null; login: () => void; logout: () => void }) => void;
+  signOut: () => Promise<void>;
+  saveProject: (name: string) => Promise<void>;
+  loadProject: (p: SavedProject) => void;
+  deleteProject: (id: string) => Promise<void>;
+  deleteMyData: () => Promise<void>;
+}
+
+let abortCtl: AbortController | null = null;
+let toastSeq = 0;
+
+const stored = loadStoredKey();
+const initialSettings = loadSettings();
+
+export const useStore = create<State & Actions>()((set, get) => {
+  const persistSettings = (s: Settings) => {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    } catch {
+      /* ignore */
+    }
+    if (get().auth.user) api.saveRemote({ settings: s }).catch(() => undefined);
+  };
+
+  return {
+    view: stored ? 'videos' : 'key',
+    apiKey: stored?.key ?? null,
+    keyPersistence: stored?.persistence ?? 'session',
+    keyStatus: stored ? 'untested' : 'none',
+    keyMessage: '',
+    quota: loadQuota(),
+    videos: [],
+    entries: [],
+    fetchStatus: {},
+    fetching: false,
+    previewing: false,
+    previewError: null,
+    fetchOptions: { includeReplies: true, cap: 5000, order: 'time' },
+    filters: { ...DEFAULT_FILTERS },
+    excludedIds: new Set(),
+    selectedIds: new Set(),
+    drawConfig: { winners: 1, alternates: 2, onePrizePerPerson: true },
+    draw: null,
+    sessionHistory: [],
+    settings: initialSettings,
+    auth: { checked: false, enabled: false, provider: 'none', user: null },
+    projects: [],
+    remoteHistory: [],
+    toasts: [],
+
+    setView: (view) => set({ view }),
+    toast: (kind, text) => {
+      const id = ++toastSeq;
+      set((s) => ({ toasts: [...s.toasts, { id, kind, text }] }));
+      setTimeout(() => get().dismissToast(id), kind === 'error' ? 7000 : 3500);
+    },
+    dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+
+    /* ---------------- key ---------------- */
+    client: () => {
+      const key = get().apiKey;
+      return key ? new YouTubeClient({ apiKey: key, onQuota: (u) => get().addQuota(u) }) : null;
+    },
+    addQuota: (units) =>
+      set((s) => {
+        const today = pacificDate();
+        const q = s.quota.date === today ? { date: today, units: s.quota.units + units } : { date: today, units };
+        saveQuota(q);
+        return { quota: q };
+      }),
+    saveKey: async (key, persistence) => {
+      const k = key.trim();
+      storeKey(k, persistence);
+      set({ apiKey: k, keyPersistence: persistence, keyStatus: 'untested', keyMessage: '' });
+      await get().testKey();
+      return get().keyStatus === 'valid' || get().keyStatus === 'quota';
+    },
+    testKey: async () => {
+      const c = get().client();
+      if (!c) return;
+      set({ keyStatus: 'testing', keyMessage: '' });
+      try {
+        await c.testKey();
+        set({ keyStatus: 'valid', keyMessage: 'Key works. YouTube Data API v3 is enabled.' });
+      } catch (e) {
+        const err = e as YouTubeApiError;
+        const status: KeyStatus = err.kind === 'quotaExceeded' ? 'quota' : err.kind === 'keyInvalid' ? 'invalid' : 'error';
+        set({ keyStatus: status, keyMessage: err.message ?? FRIENDLY_ERRORS.unknown });
+      }
+    },
+    removeKey: () => {
+      clearKey();
+      abortCtl?.abort();
+      set({ apiKey: null, keyStatus: 'none', keyMessage: '', keyPersistence: 'session' });
+    },
+
+    /* ---------------- videos ---------------- */
+    previewVideos: async (refs) => {
+      const c = get().client();
+      if (!c) {
+        set({ previewError: 'Add your YouTube API key first.' });
+        return;
+      }
+      const existing = new Set(get().videos.map((v) => v.id));
+      const todo = refs.filter((r) => !existing.has(r.id));
+      if (!todo.length) return;
+      set({ previewing: true, previewError: null });
+      try {
+        const { videos, missing } = await c.getVideos(todo);
+        set((s) => ({
+          videos: [...s.videos, ...videos],
+          fetchStatus: { ...s.fetchStatus, ...Object.fromEntries(videos.map((v) => [v.id, { state: 'idle' } as VideoFetchStatus])) },
+          previewError: missing.length ? `Not found (private, deleted or wrong ID): ${missing.join(', ')}` : null,
+        }));
+      } catch (e) {
+        set({ previewError: (e as Error).message });
+      } finally {
+        set({ previewing: false });
+      }
+    },
+    removeVideo: (id) =>
+      set((s) => {
+        const fs = { ...s.fetchStatus };
+        delete fs[id];
+        return {
+          videos: s.videos.filter((v) => v.id !== id),
+          entries: s.entries.filter((e) => e.videoId !== id),
+          fetchStatus: fs,
+          filters: { ...s.filters, videoIds: s.filters.videoIds.filter((v) => v !== id) },
+          draw: null,
+        };
+      }),
+    setFetchOptions: (o) => set((s) => ({ fetchOptions: { ...s.fetchOptions, ...o } })),
+    fetchAll: async () => {
+      const c = get().client();
+      if (!c) return;
+      const { fetchOptions } = get();
+      const targets = get().videos.filter((v) => v.source === 'youtube');
+      abortCtl = new AbortController();
+      const signal = abortCtl.signal;
+      set({ fetching: true, draw: null });
+      for (const v of targets) {
+        if (signal.aborted) break;
+        const target = Math.min(fetchOptions.cap, v.commentCount ?? fetchOptions.cap);
+        set((s) => ({ fetchStatus: { ...s.fetchStatus, [v.id]: { state: 'loading', fetched: 0, target } } }));
+        // Drop previous entries of this video (re-fetch replaces).
+        set((s) => ({ entries: s.entries.filter((e) => e.videoId !== v.id) }));
+        let partial: Entry[] = [];
+        try {
+          const { entries, truncated } = await c.fetchComments({
+            videoId: v.id,
+            cap: fetchOptions.cap,
+            order: fetchOptions.order,
+            includeReplies: fetchOptions.includeReplies,
+            signal,
+            onProgress: (fetched, es) => {
+              partial = es;
+              set((s) => ({ fetchStatus: { ...s.fetchStatus, [v.id]: { state: 'loading', fetched, target } } }));
+            },
+          });
+          set((s) => ({
+            entries: [...s.entries, ...entries],
+            fetchStatus: { ...s.fetchStatus, [v.id]: { state: 'done', fetched: entries.filter((e) => e.type === 'comment').length, truncated } },
+          }));
+        } catch (e) {
+          const err = e as YouTubeApiError;
+          const fetched = partial.filter((x) => x.type === 'comment').length;
+          // keep what we already have
+          set((s) => ({
+            entries: [...s.entries, ...partial],
+            fetchStatus: {
+              ...s.fetchStatus,
+              [v.id]: err.kind === 'cancelled' ? { state: 'cancelled', fetched } : { state: 'error', message: err.message, fetched },
+            },
+          }));
+          if (err.kind === 'quotaExceeded' || err.kind === 'keyInvalid' || err.kind === 'apiNotEnabled' || err.kind === 'referrerBlocked') {
+            get().toast('error', err.message);
+            break;
+          }
+        }
+      }
+      abortCtl = null;
+      set({ fetching: false });
+    },
+    cancelFetch: () => abortCtl?.abort(),
+    importData: (videos, entries, replace) =>
+      set((s) => {
+        if (replace) {
+          return {
+            videos,
+            entries,
+            fetchStatus: Object.fromEntries(videos.map((v) => [v.id, { state: 'done', fetched: entries.filter((e) => e.videoId === v.id).length, truncated: false } as VideoFetchStatus])),
+            excludedIds: new Set(),
+            selectedIds: new Set(),
+            filters: { ...s.filters, videoIds: [] },
+            draw: null,
+          };
+        }
+        const ids = new Set(entries.map((e) => e.id));
+        const vids = new Set(videos.map((v) => v.id));
+        return {
+          videos: [...s.videos.filter((v) => !vids.has(v.id)), ...videos],
+          entries: [...s.entries.filter((e) => !ids.has(e.id)), ...entries],
+          fetchStatus: {
+            ...s.fetchStatus,
+            ...Object.fromEntries(videos.map((v) => [v.id, { state: 'done', fetched: entries.filter((e) => e.videoId === v.id).length, truncated: false } as VideoFetchStatus])),
+          },
+          draw: null,
+        };
+      }),
+    loadSample: () => {
+      const { videos, entries } = buildSampleDataset();
+      get().importData(videos, entries, true);
+      get().toast('success', `Loaded sample dataset: ${entries.length} fictional entries across ${videos.length} videos.`);
+    },
+    clearData: () => {
+      abortCtl?.abort();
+      set({
+        videos: [],
+        entries: [],
+        fetchStatus: {},
+        excludedIds: new Set(),
+        selectedIds: new Set(),
+        draw: null,
+        sessionHistory: [],
+        filters: { ...DEFAULT_FILTERS },
+        previewError: null,
+      });
+    },
+
+    /* ---------------- filters ---------------- */
+    setFilters: (f) => set((s) => ({ filters: { ...s.filters, ...f } })),
+    resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+    addIncludeKeyword: (k) =>
+      set((s) => (s.filters.includeKeywords.includes(k) ? s : { filters: { ...s.filters, includeKeywords: [...s.filters.includeKeywords, k] } })),
+    setSelected: (ids) => set({ selectedIds: ids }),
+    excludeIds: (ids) => set((s) => ({ excludedIds: new Set([...s.excludedIds, ...ids]) })),
+    includeIds: (ids) =>
+      set((s) => {
+        const n = new Set(s.excludedIds);
+        ids.forEach((i) => n.delete(i));
+        return { excludedIds: n };
+      }),
+    clearExclusions: () => set({ excludedIds: new Set() }),
+
+    /* ---------------- draw ---------------- */
+    setDrawConfig: (c) => set((s) => ({ drawConfig: { ...s.drawConfig, ...c } })),
+    setDraw: (draw) => set({ draw }),
+    recordHistory: (a) => {
+      set((s) => ({ sessionHistory: [a, ...s.sessionHistory.filter((h) => h.drawId !== a.drawId)].slice(0, 50) }));
+      if (get().auth.user) {
+        const history = [a, ...get().remoteHistory.filter((h) => h.drawId !== a.drawId)].slice(0, 50);
+        set({ remoteHistory: history });
+        api.saveRemote({ history }).catch((e) => get().toast('error', (e as Error).message));
+      }
+    },
+
+    /* ---------------- settings / account ---------------- */
+    setTheme: (theme) => {
+      const settings = { ...get().settings, theme };
+      set({ settings });
+      persistSettings(settings);
+    },
+    setExportColumns: (exportColumns) => {
+      const settings = { ...get().settings, exportColumns };
+      set({ settings });
+      persistSettings(settings);
+    },
+    initAuth: async () => {
+      if (get().auth.provider === 'auth0') return;
+      const { enabled, user } = await api.getSession();
+      if (get().auth.provider === 'auth0') return;
+      set({ auth: { checked: true, enabled, provider: enabled ? 'google' : 'none', user } });
+      if (user) {
+        try {
+          const data = await api.loadRemote();
+          const settings: Settings = {
+            theme: data.settings?.theme ?? get().settings.theme,
+            exportColumns: data.settings?.exportColumns?.filter((c) => ENTRY_FIELDS.includes(c)) ?? get().settings.exportColumns,
+          };
+          set({ settings, projects: data.projects ?? [], remoteHistory: data.history ?? [] });
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (e) {
+          get().toast('error', (e as Error).message);
+        }
+      }
+    },
+    setAuth0: ({ enabled, user, login, logout }) => {
+      set({ auth: { checked: true, enabled, provider: 'auth0', user, login, logout } });
+    },
+    signOut: async () => {
+      const { provider, logout } = get().auth;
+      if (provider === 'auth0' && logout) {
+        logout();
+        return;
+      }
+      await api.logout().catch(() => undefined);
+      set((s) => ({ auth: { ...s.auth, user: null }, projects: [], remoteHistory: [] }));
+      get().toast('info', 'Signed out.');
+    },
+    saveProject: async (name) => {
+      const s = get();
+      const project: SavedProject = {
+        id: crypto.randomUUID(),
+        name: name.trim() || 'Untitled project',
+        videoIds: s.videos.filter((v) => v.source === 'youtube').map((v) => v.id),
+        filters: s.filters,
+        drawConfig: s.drawConfig,
+        updatedAt: new Date().toISOString(),
+      };
+      const projects = [project, ...s.projects].slice(0, 100);
+      await api.saveRemote({ projects });
+      set({ projects });
+      get().toast('success', `Saved project “${project.name}”.`);
+    },
+    loadProject: (p) => {
+      set({ filters: { ...DEFAULT_FILTERS, ...p.filters }, drawConfig: p.drawConfig, view: 'videos' });
+      get().previewVideos(p.videoIds.map((id) => ({ id, isShortUrl: false, input: id })));
+    },
+    deleteProject: async (id) => {
+      const projects = get().projects.filter((p) => p.id !== id);
+      await api.saveRemote({ projects });
+      set({ projects });
+    },
+    deleteMyData: async () => {
+      await api.deleteRemote();
+      set({ projects: [], remoteHistory: [] });
+      get().toast('success', 'All your saved data was deleted from the server.');
+    },
+  };
+});

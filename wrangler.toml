@@ -1,10 +1,6 @@
 name = "youtube-comment-picker"
-pages_build_output_dir = "dist"
 compatibility_date = "2026-01-01"
 
-# Optional KV namespace for signed-in user data (saved projects, draw history, settings).
-# Create with: npx wrangler kv namespace create YCP_DATA
-# Then uncomment and paste the id below:
-# [[kv_namespaces]]
-# binding = "YCP_DATA"
-# id = "YOUR_KV_NAMESPACE_ID"
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"

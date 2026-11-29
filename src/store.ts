@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AuditLog, DrawConfig, Entry, Filters, SavedProject, Settings, UserProfile, VideoFetchStatus, VideoInfo } from './types';
+import type { AuditLog, DrawConfig, DrawMode, DrawSpeed, Entry, Filters, SavedProject, Settings, UserProfile, VideoFetchStatus, VideoInfo } from './types';
 import { DEFAULT_FILTERS, ENTRY_FIELDS } from './types';
 import { YouTubeApiError, YouTubeClient, FRIENDLY_ERRORS, type ParsedVideoRef } from './lib/youtube';
 import { clearKey, loadStoredKey, storeKey, type KeyPersistence } from './lib/keyStorage';
@@ -8,6 +8,7 @@ import { DEFAULT_EXPORT_COLUMNS } from './lib/export';
 import type { DrawState } from './lib/picker';
 import * as api from './lib/api';
 import { buildSampleDataset } from './lib/sample';
+import { clearCachedComments, loadCachedComments, loadWorkspaceMeta, saveCachedComments, saveWorkspaceMeta } from './lib/workspaceStorage';
 
 export type View = 'key' | 'videos' | 'analyze' | 'draw' | 'export';
 export type KeyStatus = 'none' | 'untested' | 'testing' | 'valid' | 'invalid' | 'quota' | 'error';
@@ -26,6 +27,9 @@ export interface Toast {
 
 const SETTINGS_KEY = 'ycp.settings';
 
+const DRAW_MODES: DrawMode[] = ['slot', 'wheel', 'cards', 'matrix', 'gacha', 'race'];
+const DRAW_SPEEDS: DrawSpeed[] = ['fast', 'normal', 'suspense', 'dramatic'];
+
 function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -34,12 +38,16 @@ function loadSettings(): Settings {
       return {
         theme: s.theme === 'light' || s.theme === 'dark' ? s.theme : 'system',
         exportColumns: Array.isArray(s.exportColumns) ? s.exportColumns.filter((c) => ENTRY_FIELDS.includes(c)) : DEFAULT_EXPORT_COLUMNS,
+        drawMode: s.drawMode && DRAW_MODES.includes(s.drawMode) ? s.drawMode : 'slot',
+        drawSpeed: s.drawSpeedCustomized && s.drawSpeed && DRAW_SPEEDS.includes(s.drawSpeed) ? s.drawSpeed : 'dramatic',
+        drawSpeedCustomized: Boolean(s.drawSpeedCustomized),
+        drawSound: typeof s.drawSound === 'boolean' ? s.drawSound : true,
       };
     }
   } catch {
     /* ignore */
   }
-  return { theme: 'system', exportColumns: DEFAULT_EXPORT_COLUMNS };
+  return { theme: 'system', exportColumns: DEFAULT_EXPORT_COLUMNS, drawMode: 'slot', drawSpeed: 'dramatic', drawSpeedCustomized: false, drawSound: true };
 }
 
 interface State {
@@ -114,6 +122,9 @@ interface Actions {
   recordHistory: (a: AuditLog) => void;
   // settings / account
   setTheme: (t: Settings['theme']) => void;
+  setDrawMode: (m: DrawMode) => void;
+  setDrawSpeed: (sp: DrawSpeed) => void;
+  setDrawSound: (on: boolean) => void;
   setExportColumns: (c: (keyof Entry)[]) => void;
   initAuth: () => Promise<void>;
   setAuth0: (a: { enabled: boolean; user: UserProfile | null; login: () => void; logout: () => void }) => void;
@@ -129,6 +140,7 @@ let toastSeq = 0;
 
 const stored = loadStoredKey();
 const initialSettings = loadSettings();
+const initialMeta = loadWorkspaceMeta();
 
 export const useStore = create<State & Actions>()((set, get) => {
   const persistSettings = (s: Settings) => {
@@ -140,26 +152,28 @@ export const useStore = create<State & Actions>()((set, get) => {
     if (get().auth.user) api.saveRemote({ settings: s }).catch(() => undefined);
   };
 
+  const defaultView: View = initialMeta?.view && (stored || (initialMeta.videos?.length ?? 0) > 0) ? initialMeta.view : stored ? 'videos' : 'key';
+
   return {
-    view: stored ? 'videos' : 'key',
+    view: defaultView,
     apiKey: stored?.key ?? null,
     keyPersistence: stored?.persistence ?? 'session',
     keyStatus: stored ? 'untested' : 'none',
     keyMessage: '',
     quota: loadQuota(),
-    videos: [],
+    videos: initialMeta?.videos ?? [],
     entries: [],
     fetchStatus: {},
     fetching: false,
     previewing: false,
     previewError: null,
-    fetchOptions: { includeReplies: true, cap: 5000, order: 'time' },
-    filters: { ...DEFAULT_FILTERS },
-    excludedIds: new Set(),
+    fetchOptions: initialMeta?.fetchOptions ?? { includeReplies: true, cap: 5000, order: 'time' },
+    filters: initialMeta?.filters ?? { ...DEFAULT_FILTERS },
+    excludedIds: new Set(initialMeta?.excludedIds ?? []),
     selectedIds: new Set(),
-    drawConfig: { winners: 1, alternates: 2, onePrizePerPerson: true },
-    draw: null,
-    sessionHistory: [],
+    drawConfig: initialMeta?.drawConfig ?? { winners: 1, alternates: 2, onePrizePerPerson: true },
+    draw: initialMeta?.draw ?? null,
+    sessionHistory: initialMeta?.sessionHistory ?? [],
     settings: initialSettings,
     auth: { checked: false, enabled: false, provider: 'none', user: null },
     projects: [],
@@ -333,6 +347,8 @@ export const useStore = create<State & Actions>()((set, get) => {
     },
     clearData: () => {
       abortCtl?.abort();
+      hydratedComments = true;
+      void clearCachedComments();
       set({
         videos: [],
         entries: [],
@@ -379,6 +395,21 @@ export const useStore = create<State & Actions>()((set, get) => {
       set({ settings });
       persistSettings(settings);
     },
+    setDrawMode: (drawMode) => {
+      const settings = { ...get().settings, drawMode };
+      set({ settings });
+      persistSettings(settings);
+    },
+    setDrawSpeed: (drawSpeed) => {
+      const settings = { ...get().settings, drawSpeed, drawSpeedCustomized: true };
+      set({ settings });
+      persistSettings(settings);
+    },
+    setDrawSound: (drawSound) => {
+      const settings = { ...get().settings, drawSound };
+      set({ settings });
+      persistSettings(settings);
+    },
     setExportColumns: (exportColumns) => {
       const settings = { ...get().settings, exportColumns };
       set({ settings });
@@ -395,6 +426,7 @@ export const useStore = create<State & Actions>()((set, get) => {
           const settings: Settings = {
             theme: data.settings?.theme ?? get().settings.theme,
             exportColumns: data.settings?.exportColumns?.filter((c) => ENTRY_FIELDS.includes(c)) ?? get().settings.exportColumns,
+            drawMode: data.settings?.drawMode && DRAW_MODES.includes(data.settings.drawMode) ? data.settings.drawMode : get().settings.drawMode,
           };
           set({ settings, projects: data.projects ?? [], remoteHistory: data.history ?? [] });
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -447,3 +479,57 @@ export const useStore = create<State & Actions>()((set, get) => {
     },
   };
 });
+
+/* ---------------- Hydrate & auto-persist across refreshes ---------------- */
+let hydratedComments = false;
+
+if (typeof window !== 'undefined') {
+  void loadCachedComments().then((cached) => {
+    if (cached && useStore.getState().entries.length === 0) {
+      useStore.setState({ entries: cached.entries, fetchStatus: cached.fetchStatus });
+    }
+    hydratedComments = true;
+  });
+
+  let metaTimer: number | null = null;
+  let idbTimer: number | null = null;
+
+  useStore.subscribe((state, prev) => {
+    const metaChanged =
+      state.view !== prev.view ||
+      state.videos !== prev.videos ||
+      state.fetchOptions !== prev.fetchOptions ||
+      state.filters !== prev.filters ||
+      state.excludedIds !== prev.excludedIds ||
+      state.drawConfig !== prev.drawConfig ||
+      state.draw !== prev.draw ||
+      state.sessionHistory !== prev.sessionHistory;
+
+    if (metaChanged) {
+      if (metaTimer) window.clearTimeout(metaTimer);
+      metaTimer = window.setTimeout(() => {
+        const s = useStore.getState();
+        saveWorkspaceMeta({
+          savedAt: Date.now(),
+          view: s.view,
+          videos: s.videos,
+          fetchOptions: s.fetchOptions,
+          filters: s.filters,
+          excludedIds: [...s.excludedIds],
+          drawConfig: s.drawConfig,
+          draw: s.draw,
+          sessionHistory: s.sessionHistory,
+        });
+      }, 150);
+    }
+
+    const commentsChanged = state.entries !== prev.entries || state.fetchStatus !== prev.fetchStatus || (prev.fetching && !state.fetching);
+    if (hydratedComments && commentsChanged && !state.fetching) {
+      if (idbTimer) window.clearTimeout(idbTimer);
+      idbTimer = window.setTimeout(() => {
+        const s = useStore.getState();
+        void saveCachedComments(s.entries, s.fetchStatus);
+      }, 250);
+    }
+  });
+}

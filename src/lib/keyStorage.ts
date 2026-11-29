@@ -1,7 +1,8 @@
 /**
  * API key storage.
- * - "This session only" (default): kept in a module-level variable (memory).
- *   Gone on reload/tab close.
+ * - "This session only" (default): kept in sessionStorage for this tab (with
+ *   in-memory fallback). Survives page refresh (F5), cleared automatically when
+ *   the tab/browser closes.
  * - "Remember on this device": localStorage. Readable by any script running on
  *   this origin — which is why the app ships a strict CSP and no third-party
  *   scripts.
@@ -10,6 +11,7 @@
  */
 
 const LS_KEY = 'ycp.youtubeApiKey';
+const SS_KEY = 'ycp.youtubeApiKey.session';
 let memoryKey: string | null = null;
 
 export type KeyPersistence = 'session' | 'device';
@@ -17,10 +19,16 @@ export type KeyPersistence = 'session' | 'device';
 export function loadStoredKey(): { key: string; persistence: KeyPersistence } | null {
   if (memoryKey) return { key: memoryKey, persistence: 'session' };
   try {
-    const k = localStorage.getItem(LS_KEY);
-    if (k) return { key: k, persistence: 'device' };
+    const sk = sessionStorage.getItem(SS_KEY);
+    if (sk) return { key: sk, persistence: 'session' };
   } catch {
-    /* storage disabled */
+    /* sessionStorage unavailable */
+  }
+  try {
+    const lk = localStorage.getItem(LS_KEY);
+    if (lk) return { key: lk, persistence: 'device' };
+  } catch {
+    /* localStorage unavailable */
   }
   return null;
 }
@@ -32,6 +40,13 @@ export function storeKey(key: string, persistence: KeyPersistence): void {
       localStorage.setItem(LS_KEY, key);
       return;
     } catch {
+      /* fall back */
+    }
+  } else {
+    try {
+      sessionStorage.setItem(SS_KEY, key);
+      return;
+    } catch {
       /* fall back to memory */
     }
   }
@@ -40,6 +55,11 @@ export function storeKey(key: string, persistence: KeyPersistence): void {
 
 export function clearKey(): void {
   memoryKey = null;
+  try {
+    sessionStorage.removeItem(SS_KEY);
+  } catch {
+    /* ignore */
+  }
   try {
     localStorage.removeItem(LS_KEY);
   } catch {

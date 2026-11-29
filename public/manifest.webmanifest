@@ -1,0 +1,25 @@
+{
+  "name": "YouTube Comment Picker",
+  "short_name": "Comment Picker",
+  "description": "Pick fair, verifiable random winners from YouTube Video and Shorts comments.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#e11d48",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/og-thumbnail.jpg",
+      "sizes": "1200x630",
+      "type": "image/jpeg",
+      "form_factor": "wide"
+    }
+  ]
+}

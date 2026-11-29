@@ -5,13 +5,88 @@
     <!-- CSP -->
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Pick fair, verifiable random winners from YouTube video and Shorts comments. Bring your own API key." />
+
+    <title>YouTube Comment Picker — Free Random Giveaway Winner Tool (Videos &amp; Shorts)</title>
+    <meta
+      name="description"
+      content="Free, fair, and verifiable YouTube Comment Picker for Videos and Shorts. Filter duplicates &amp; hashtags, spin the prize wheel or slot drum, and export giveaway winners."
+    />
+    <meta
+      name="keywords"
+      content="youtube comment picker, random comment picker, youtube giveaway picker, youtube shorts giveaway, free youtube winner picker, spin wheel giveaway, random name picker, chiprojects"
+    />
+    <meta name="author" content="ChiProjects" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
+
+    <!-- Open Graph / Discord / Facebook / LinkedIn -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="YouTube Comment Picker by ChiProjects" />
+    <meta property="og:title" content="YouTube Comment Picker — Free &amp; Fair Giveaway Winner Tool" />
+    <meta
+      property="og:description"
+      content="Pick random winners from YouTube Videos &amp; Shorts comments with 6 live-stream draw animations (Slot Drum, Fortune Wheel, Capsule Drop, Finalist Race), smart filters, and fairness proof."
+    />
+    <meta property="og:image" content="/og-thumbnail.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="YouTube Comment Picker — Free &amp; Fair Giveaway Winner Tool" />
+
+    <!-- Twitter / X Large Summary Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="YouTube Comment Picker — Free &amp; Fair Giveaway Winner Tool" />
+    <meta
+      name="twitter:description"
+      content="Pick random winners from YouTube Videos &amp; Shorts comments with live-stream animations, duplicate/hashtag filters, and CSV/ZIP export."
+    />
+    <meta name="twitter:image" content="/og-thumbnail.jpg" />
+    <meta name="twitter:image:alt" content="YouTube Comment Picker — Free &amp; Fair Giveaway Winner Tool" />
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>YouTube Comment Picker</title>
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Structured Data (JSON-LD) for Google Rich Results -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "YouTube Comment Picker",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web",
+        "description": "Free, cryptographically fair random comment picker for YouTube Videos and Shorts with filtering, live-stream draw animations, analytics, and CSV/JSON/ZIP export.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "creator": {
+          "@type": "Organization",
+          "name": "ChiProjects",
+          "sameAs": [
+            "https://wheel.chiprojects.com/",
+            "https://ducks.chiprojects.com/"
+          ]
+        },
+        "featureList": [
+          "YouTube Video and Shorts comment loading",
+          "Duplicate commenter removal and hashtag filtering",
+          "6 animated draw modes including Fortune Wheel, Slot Drum, Capsule Drop, and Finalist Race",
+          "Cryptographically secure random draw with SHA-256 verifiable audit log",
+          "CSV, JSON, and ZIP export"
+        ]
+      }
+    </script>
+
     <script src="/theme-init.js"></script>
   </head>
   <body class="bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
     <div id="root"></div>
+    <noscript>
+      YouTube Comment Picker — Free, fair random giveaway winner tool for YouTube Videos and Shorts. Enable JavaScript to load comments, filter entries, and spin for winners.
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

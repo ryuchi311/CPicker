@@ -13,62 +13,44 @@ export function Footer() {
   const [tipOpen, setTipOpen] = useState(false);
 
   return (
-    <footer className="border-t border-zinc-200/80 bg-white/90 py-6 text-xs text-zinc-500 dark:border-zinc-800/80 dark:bg-zinc-900/90 dark:text-zinc-400">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="space-y-1">
+    <footer className="border-t border-black/[0.08] bg-white py-6 text-xs text-[#737373] dark:border-white/[0.08] dark:bg-[#19191b] dark:text-[#85858b]">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="space-y-1 leading-5">
           <p>
-            Comment data provided by <b>YouTube</b> via the YouTube Data API. This app is not affiliated with or endorsed by YouTube or Google.
+            Comment data provided by YouTube via the YouTube Data API. Not affiliated with or endorsed by YouTube or Google.
           </p>
           <p>
-            By using it you agree to the{' '}
-            <a className="underline hover:text-zinc-800 dark:hover:text-zinc-200" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">
+            Subject to the{' '}
+            <a className="underline underline-offset-2 hover:text-[#171717] dark:hover:text-[#ededed]" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">
               YouTube Terms of Service
             </a>{' '}
-            and the{' '}
-            <a className="underline hover:text-zinc-800 dark:hover:text-zinc-200" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+            and{' '}
+            <a className="underline underline-offset-2 hover:text-[#171717] dark:hover:text-[#ededed]" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
               Google Privacy Policy
             </a>
-            .
-          </p>
-          <p>
-            More free games by ChiProjects:{' '}
-            <a
-              className="font-semibold text-zinc-700 underline hover:text-brand-600 dark:text-zinc-300 dark:hover:text-brand-400"
-              href="https://wheel.chiprojects.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Prize Wheel (wheel.chiprojects.com)
-            </a>{' '}
-            ·{' '}
-            <a
-              className="font-semibold text-zinc-700 underline hover:text-brand-600 dark:text-zinc-300 dark:hover:text-brand-400"
-              href="https://ducks.chiprojects.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Duck Race (ducks.chiprojects.com)
+            . More games:{' '}
+            <a className="underline underline-offset-2 hover:text-[#171717] dark:hover:text-[#ededed]" href="https://wheel.chiprojects.com/" target="_blank" rel="noopener noreferrer">
+              Prize Wheel
+            </a>
+            {' · '}
+            <a className="underline underline-offset-2 hover:text-[#171717] dark:hover:text-[#ededed]" href="https://ducks.chiprojects.com/" target="_blank" rel="noopener noreferrer">
+              Duck Race
+            </a>
+            {' · Tip: '}
+            <a className="underline underline-offset-2 hover:text-[#171717] dark:hover:text-[#ededed]" href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
+              {PAYPAL_LABEL}
             </a>
           </p>
-          <p>
-            Support the creator:{' '}
-            <a className="font-semibold text-zinc-700 underline hover:text-brand-600 dark:text-zinc-300 dark:hover:text-brand-400" href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
-              {PAYPAL_LABEL}
-            </a>{' '}
-            or{' '}
-            <button type="button" onClick={() => setTipOpen(true)} className="font-semibold text-zinc-700 underline hover:text-brand-600 dark:text-zinc-300 dark:hover:text-brand-400">
-              InstaPay QR Code
-            </button>
-          </p>
         </div>
+
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" icon={<Heart className="size-3.5 fill-rose-500 text-rose-500" />} onClick={() => setTipOpen(true)}>
-            Tip ({PAYPAL_LABEL} / QR)
+          <Button size="sm" variant="ghost" icon={<Heart className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />} onClick={() => setTipOpen(true)}>
+            Tip
           </Button>
-          <Button size="sm" variant="ghost" icon={<ShieldCheck className="size-4" />} onClick={() => setPrivacy(true)}>
-            Privacy &amp; data
+          <Button size="sm" variant="ghost" icon={<ShieldCheck className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />} onClick={() => setPrivacy(true)}>
+            Privacy
           </Button>
-          <Button size="sm" variant="danger" icon={<Trash className="size-4" />} onClick={() => setConfirm(true)} disabled={!hasData}>
+          <Button size="sm" variant="danger" icon={<Trash className="size-4" strokeWidth={1.5} />} onClick={() => setConfirm(true)} disabled={!hasData}>
             Clear loaded data
           </Button>
         </div>
@@ -77,7 +59,7 @@ export function Footer() {
       <Modal
         open={confirm}
         onClose={() => setConfirm(false)}
-        title="Clear all loaded data?"
+        title="Clear loaded data"
         footer={
           <>
             <Button onClick={() => setConfirm(false)}>Cancel</Button>
@@ -86,7 +68,7 @@ export function Footer() {
               onClick={() => {
                 clearData();
                 setConfirm(false);
-                toast('success', 'All fetched comments, draws and filters were cleared from this browser.');
+                toast('success', 'Cleared loaded comments, draws, and filters');
               }}
             >
               Clear data
@@ -94,36 +76,32 @@ export function Footer() {
           </>
         }
       >
-        <p className="text-sm">Removes all fetched/imported comments, the current draw and the session history from this browser. Your API key and settings are kept (remove the key on the Start / Key page).</p>
+        <p className="text-sm text-[#525252] dark:text-[#a1a1a6]">
+          Removes all fetched or imported comments, the active draw, and session history from this browser. Your API key and settings stay intact.
+        </p>
       </Modal>
 
       <Modal open={privacy} onClose={() => setPrivacy(false)} title="Privacy & data handling">
-        <div className="space-y-3 text-sm text-zinc-700 dark:text-zinc-300">
+        <div className="space-y-3 text-sm leading-6 text-[#525252] dark:text-[#a1a1a6]">
           <p>
-            <b>Your API key</b> stays in your browser. It is sent only to <code>www.googleapis.com</code>, in a request header (never in a URL). It is never sent to this site's server, never synced
-            when you sign in, and never included in exports, audit logs, share links or error messages. “This session only” keeps it in sessionStorage for this tab; “Remember on this device” stores it
-            in this browser's localStorage.
+            <span className="font-medium text-[#171717] dark:text-[#ededed]">Your API key</span> stays in your browser and is sent only to <code className="font-mono text-xs">www.googleapis.com</code> in a request header. It is never sent to this server, synced on sign-in, or included in exports or audit logs.
           </p>
           <p>
-            <b>Comments</b> are fetched directly from YouTube into your browser, cached locally for up to 24 hours so page refreshes don't lose your work, and never stored on a server. Press “Clear
-            loaded data” to wipe them immediately. Exports you download are your responsibility under the YouTube Terms of Service.
+            <span className="font-medium text-[#171717] dark:text-[#ededed]">Comments</span> are fetched directly from YouTube into your browser, cached locally for up to 24 hours so refreshes keep your workspace, and never stored on our server.
           </p>
           <p>
-            <b>Optional sign-in</b> uses <code>openid email profile</code> scopes only (no YouTube access). It stores saved projects (video IDs, filters), draw audit logs and settings. You can delete
-            all of it any time from the account menu.
+            <span className="font-medium text-[#171717] dark:text-[#ededed]">Optional sign-in</span> requests <code className="font-mono text-xs">openid email profile</code> only (no YouTube scopes) to sync saved projects, draw audit logs, and settings.
           </p>
           <p>
-            <b>Security:</b> the app ships a strict Content Security Policy and loads no third-party scripts, analytics or trackers.
-          </p>
-          <p>
-            Revoke Google access any time at{' '}
-            <a className="underline" href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
+            Revoke Google access anytime at{' '}
+            <a className="underline underline-offset-2 text-[#171717] dark:text-[#ededed]" href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
               myaccount.google.com/permissions
             </a>
             .
           </p>
         </div>
       </Modal>
+
       <TipModal open={tipOpen} onClose={() => setTipOpen(false)} />
     </footer>
   );

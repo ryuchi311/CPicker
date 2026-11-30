@@ -11,25 +11,24 @@ export function TipModal({ open, onClose }: { open: boolean; onClose: () => void
   const toast = useStore((s) => s.toast);
 
   return (
-    <Modal open={open} onClose={onClose} title="Tip & Support the Creator">
+    <Modal open={open} onClose={onClose} title="Support the creator">
       <div className="space-y-4 text-sm">
-        <p className="leading-relaxed text-zinc-600 dark:text-zinc-300">
-          This giveaway tool is <b>100% free</b> with no subscriptions or paywalls. If it helped your stream, channel, or event, tips are hugely appreciated!
+        <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
+          This tool is free with no subscriptions or paywalls. If it helped your channel or stream, you can leave a tip via PayPal or InstaPay.
         </p>
 
-        {/* PayPal Card */}
-        <div className="rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50/80 via-white to-indigo-50/60 p-4 dark:border-sky-900/60 dark:from-sky-950/35 dark:via-zinc-900 dark:to-indigo-950/25">
+        <div className="rounded-xl border border-black/[0.08] bg-[#fafafa] p-4 dark:border-white/[0.08] dark:bg-[#141415]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <Badge tone="blue">PayPal</Badge>
-              <div className="mt-1 text-base font-bold text-zinc-900 dark:text-white">{PAYPAL_LABEL}</div>
+              <Badge>PayPal</Badge>
+              <div className="mt-1.5 font-mono text-sm font-medium text-[#171717] dark:text-[#ededed]">{PAYPAL_LABEL}</div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="secondary"
-                icon={<Copy className="size-3.5" />}
-                onClick={() => navigator.clipboard?.writeText(PAYPAL_URL).then(() => toast('success', 'Copied PayPal link!'))}
+                icon={<Copy className="size-4" strokeWidth={1.5} />}
+                onClick={() => navigator.clipboard?.writeText(PAYPAL_URL).then(() => toast('success', 'Copied PayPal link'))}
               >
                 Copy
               </Button>
@@ -37,21 +36,20 @@ export function TipModal({ open, onClose }: { open: boolean; onClose: () => void
                 href={PAYPAL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0070ba] px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#005ea6]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[#171717] px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-black dark:bg-[#ededed] dark:text-[#141415] dark:hover:bg-white"
               >
-                Tip via PayPal <ExternalLink className="size-3" />
+                Open PayPal <ExternalLink className="size-3.5" strokeWidth={1.5} />
               </a>
             </div>
           </div>
         </div>
 
-        {/* InstaPay QR Code Card */}
-        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 text-center dark:border-zinc-800 dark:bg-zinc-950/60">
+        <div className="rounded-xl border border-black/[0.08] bg-[#fafafa] p-4 text-center dark:border-white/[0.08] dark:bg-[#141415]">
           <div className="mb-3 flex items-center justify-center gap-2">
-            <Badge tone="red">InstaPay QR</Badge>
-            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Scan with your banking or e-wallet app</span>
+            <Badge>InstaPay QR</Badge>
+            <span className="text-xs text-[#525252] dark:text-[#a1a1a6]">Scan with your banking or e-wallet app</span>
           </div>
-          <div className="mx-auto inline-block rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm">
+          <div className="mx-auto inline-block rounded-xl border border-black/[0.08] bg-white p-3">
             <img src={TIP_QR_SRC} alt="InstaPay Tip QR Code" className="size-56 object-contain sm:size-60" />
           </div>
         </div>
@@ -60,7 +58,6 @@ export function TipModal({ open, onClose }: { open: boolean; onClose: () => void
   );
 }
 
-/** Compact header button */
 export function TipHeaderButton() {
   const [open, setOpen] = useState(false);
   return (
@@ -68,10 +65,10 @@ export function TipHeaderButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition-all hover:bg-rose-100/80 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
-        title="Leave a tip to support the creator"
+        className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-[#525252] transition-colors duration-150 hover:bg-[#f4f4f5] hover:text-[#171717] dark:text-[#a1a1a6] dark:hover:bg-[#232325] dark:hover:text-[#ededed]"
+        title="Support the creator"
       >
-        <Heart className="size-3.5 fill-rose-500 text-rose-500" />
+        <Heart className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
         <span className="hidden sm:inline">Tip</span>
       </button>
       <TipModal open={open} onClose={() => setOpen(false)} />
@@ -79,27 +76,24 @@ export function TipHeaderButton() {
   );
 }
 
-/** Inline tasteful support card with live QR preview + PayPal link */
 export function SupportTipBanner() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200/70 bg-gradient-to-r from-rose-50/70 via-white to-amber-50/60 p-4 sm:px-5 dark:border-rose-900/40 dark:from-rose-950/25 dark:via-zinc-900 dark:to-amber-950/20">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-black/[0.08] bg-white p-4 sm:px-5 dark:border-white/[0.08] dark:bg-[#19191b]">
         <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={() => setOpen(true)}
-            title="Click to enlarge InstaPay QR Code"
-            className="group shrink-0 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-2xs transition-transform hover:scale-105"
+            title="Enlarge InstaPay QR code"
+            className="shrink-0 rounded-lg border border-black/[0.08] bg-white p-1 transition-colors duration-150 hover:border-black/[0.2]"
           >
-            <img src={TIP_QR_SRC} alt="InstaPay QR Code" className="size-14 object-contain" />
+            <img src={TIP_QR_SRC} alt="InstaPay QR code" className="size-12 object-contain" />
           </button>
           <div>
-            <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight">
-              <Heart className="size-3.5 fill-rose-500 text-rose-500" /> Support the Creator
-            </div>
-            <div className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-              Free tool — leave a tip via <b>{PAYPAL_LABEL}</b> or click the QR code to scan with InstaPay.
+            <div className="text-sm font-medium text-[#171717] dark:text-[#ededed]">Support the creator</div>
+            <div className="mt-0.5 text-xs text-[#525252] dark:text-[#a1a1a6]">
+              Leave a tip via <span className="font-mono">{PAYPAL_LABEL}</span> or scan the InstaPay QR code
             </div>
           </div>
         </div>
@@ -108,12 +102,12 @@ export function SupportTipBanner() {
             href={PAYPAL_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#0070ba] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#005ea6]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-black/[0.08] bg-[#f4f4f5] px-3 text-xs font-medium text-[#171717] transition-colors duration-150 hover:bg-zinc-200/70 dark:border-white/[0.08] dark:bg-[#232325] dark:text-[#ededed] dark:hover:bg-[#2b2b2e]"
           >
-            PayPal ({PAYPAL_LABEL}) <ExternalLink className="size-3" />
+            PayPal ({PAYPAL_LABEL}) <ExternalLink className="size-3.5 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
           </a>
           <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
-            Enlarge QR Code
+            Enlarge QR
           </Button>
         </div>
       </div>

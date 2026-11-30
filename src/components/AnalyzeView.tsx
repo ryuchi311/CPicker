@@ -6,32 +6,22 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Clock,
   ExternalLink,
   Funnel,
-  Hash,
-  Heart,
-  MessageSquare,
   RotateCcw,
   Search,
-  Sparkles,
   ThumbsUp,
   Trophy,
   Undo2,
-  Users,
   X,
 } from 'lucide-react';
 import { useStore } from '../store';
 import { useFilterResult, useScopedEntries, uniqueAuthors } from '../hooks';
 import { TIME_PRESETS, activeFilterCount, highlightRegex } from '../lib/filters';
 import { topHashtags, topKeywords } from '../lib/keywords';
-import { cx, fmtCompact, fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../lib/format';
+import { cx, fmtDate, fmtNum, fromLocalInput, toLocalInput } from '../lib/format';
 import { DEFAULT_FILTERS, type Entry } from '../types';
 import { Badge, Button, Card, Checkbox, EmptyState, Field, HelpTip, NumberInput, Segmented, Toggle, inputCls } from './ui';
-
-/* ------------------------------------------------------------------ */
-/* Tag input for include / exclude keywords                            */
-/* ------------------------------------------------------------------ */
 
 function KeywordInput({ values, onChange, placeholder }: { values: string[]; onChange: (v: string[]) => void; placeholder: string }) {
   const [draft, setDraft] = useState('');
@@ -45,19 +35,19 @@ function KeywordInput({ values, onChange, placeholder }: { values: string[]; onC
     setDraft('');
   };
   return (
-    <div className="rounded-xl border border-zinc-300 bg-white p-2 focus-within:border-brand-500 focus-within:ring-3 focus-within:ring-brand-500/15 dark:border-zinc-700 dark:bg-zinc-950">
+    <div className="rounded-lg border border-black/[0.08] bg-[#f4f4f5]/60 p-1.5 transition-colors duration-150 focus-within:border-[#c81e1e] focus-within:bg-white dark:border-white/[0.08] dark:bg-[#232325] dark:focus-within:border-[#e5484d] dark:focus-within:bg-[#19191b]">
       <div className="flex flex-wrap gap-1.5">
         {values.map((v) => (
-          <span key={v} className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+          <span key={v} className="inline-flex items-center gap-1 rounded-[6px] bg-white px-2 py-0.5 text-xs text-[#171717] ring-1 ring-inset ring-black/[0.08] dark:bg-[#141415] dark:text-[#ededed] dark:ring-white/[0.08]">
             {v}
-            <button type="button" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Remove ${v}`} className="opacity-60 hover:opacity-100">
-              <X className="size-3" />
+            <button type="button" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Remove ${v}`} className="text-[#737373] hover:text-[#171717] dark:text-[#85858b] dark:hover:text-[#ededed]">
+              <X className="size-3.5" strokeWidth={1.5} />
             </button>
           </span>
         ))}
         <input
-          className="min-w-[8rem] flex-1 bg-transparent px-1.5 py-0.5 text-sm outline-none placeholder:text-zinc-400"
-          placeholder={values.length ? 'Type another + press Enter…' : placeholder}
+          className="min-w-[8rem] flex-1 bg-transparent px-1.5 py-0.5 text-sm outline-none placeholder:text-[#737373] dark:placeholder:text-[#85858b]"
+          placeholder={values.length ? 'Add keyword…' : placeholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -76,16 +66,16 @@ function KeywordInput({ values, onChange, placeholder }: { values: string[]; onC
 }
 
 /* ------------------------------------------------------------------ */
-/* Comments-over-time chart with interactive brush                     */
+/* Primary Chart: Muted grid + mono labels + single accent on window   */
 /* ------------------------------------------------------------------ */
 
 function TimeChart({ entries, startIso, endIso, onBrush }: { entries: Entry[]; startIso: string | null; endIso: string | null; onBrush: (start: string, end: string) => void }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<{ a: number; b: number } | null>(null);
 
-  const { bins, min, max, maxCount } = useMemo(() => {
+  const { bins, min, max, maxCount, peakIdx } = useMemo(() => {
     const times = entries.map((e) => Date.parse(e.publishedAt)).filter(Number.isFinite);
-    if (!times.length) return { bins: [] as { t0: number; t1: number; count: number }[], min: 0, max: 0, maxCount: 0 };
+    if (!times.length) return { bins: [] as { t0: number; t1: number; count: number }[], min: 0, max: 0, maxCount: 0, peakIdx: -1 };
     const lo = Math.min(...times);
     const hi = Math.max(...times);
     const span = Math.max(hi - lo, 60_000);
@@ -96,10 +86,18 @@ function TimeChart({ entries, startIso, endIso, onBrush }: { entries: Entry[]; s
       const idx = Math.min(n - 1, Math.floor((t - lo) / step));
       arr[idx].count++;
     }
-    return { bins: arr, min: lo, max: lo + span, maxCount: Math.max(1, ...arr.map((b) => b.count)) };
+    let peak = 0;
+    let pIdx = 0;
+    arr.forEach((b, i) => {
+      if (b.count > peak) {
+        peak = b.count;
+        pIdx = i;
+      }
+    });
+    return { bins: arr, min: lo, max: lo + span, maxCount: Math.max(1, peak), peakIdx: pIdx };
   }, [entries]);
 
-  if (!bins.length) return <p className="py-6 text-center text-xs text-zinc-500">No timestamps available for chart.</p>;
+  if (!bins.length) return <p className="py-12 text-center text-xs text-[#737373] dark:text-[#85858b]">No timestamps available</p>;
 
   const ratioFromEvent = (e: React.PointerEvent<SVGSVGElement>) => {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -108,13 +106,14 @@ function TimeChart({ entries, startIso, endIso, onBrush }: { entries: Entry[]; s
 
   const selA = drag ? Math.min(drag.a, drag.b) : startIso ? Math.max(0, Math.min(1, (Date.parse(startIso) - min) / (max - min))) : null;
   const selB = drag ? Math.max(drag.a, drag.b) : endIso ? Math.max(0, Math.min(1, (Date.parse(endIso) - min) / (max - min))) : null;
+  const hasWindow = selA !== null && selB !== null;
 
   return (
     <div>
       <svg
         ref={svgRef}
-        viewBox="0 0 480 110"
-        className="h-32 w-full cursor-crosshair touch-none select-none"
+        viewBox="0 0 480 140"
+        className="h-44 w-full cursor-crosshair touch-none select-none"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           const r = ratioFromEvent(e);
@@ -131,21 +130,44 @@ function TimeChart({ entries, startIso, endIso, onBrush }: { entries: Entry[]; s
           }
         }}
       >
+        {/* Muted horizontal grid lines */}
+        {[24, 64, 104, 132].map((y) => (
+          <line key={y} x1={0} x2={480} y1={y} y2={y} className="stroke-black/[0.06] dark:stroke-white/[0.06]" strokeWidth={1} />
+        ))}
+
         {bins.map((b, i) => {
-          const h = (b.count / maxCount) * 96;
+          const h = (b.count / maxCount) * 112;
+          const pos = (i + 0.5) / bins.length;
+          const inSel = hasWindow ? pos >= selA! && pos <= selB! : i === peakIdx;
           return (
-            <rect key={i} x={i * 10 + 1} y={104 - h} width={8} height={Math.max(1, h)} rx={2} className="fill-brand-500/75 dark:fill-brand-500/70">
+            <rect
+              key={i}
+              x={i * 10 + 1.5}
+              y={132 - h}
+              width={7}
+              height={Math.max(1.5, h)}
+              rx={1.5}
+              className={inSel ? 'fill-[#c81e1e] dark:fill-[#e5484d]' : 'fill-zinc-300 dark:fill-[#2b2b2e]'}
+            >
               <title>{`${fmtDate(new Date(b.t0).toISOString())}: ${b.count} comments`}</title>
             </rect>
           );
         })}
-        {selA !== null && selB !== null && (
-          <rect x={selA * 480} y={0} width={Math.max(2, (selB - selA) * 480)} height={106} className="fill-sky-500/20 stroke-sky-500" strokeWidth={1.5} />
+
+        {hasWindow && (
+          <rect
+            x={selA! * 480}
+            y={8}
+            width={Math.max(2, (selB! - selA!) * 480)}
+            height={124}
+            className="fill-[#c81e1e]/[0.08] stroke-[#c81e1e] dark:fill-[#e5484d]/[0.1] dark:stroke-[#e5484d]"
+            strokeWidth={1}
+          />
         )}
       </svg>
-      <div className="mt-1.5 flex justify-between text-[11px] text-zinc-500">
+      <div className="mt-2 flex justify-between font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
         <span>{fmtDate(new Date(min).toISOString(), false)}</span>
-        <span>Tip: Drag across the bars to filter by date/time</span>
+        <span className="font-sans">Drag across bars to filter time range</span>
         <span>{fmtDate(new Date(max).toISOString(), false)}</span>
       </div>
     </div>
@@ -195,12 +217,13 @@ export function AnalyzeView() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
   const [showMoreRules, setShowMoreRules] = useState(false);
+  const [termTab, setTermTab] = useState<'words' | 'hashtags'>('words');
   const pageSize = 50;
 
   const totalLikes = useMemo(() => scoped.reduce((s, e) => s + e.likeCount, 0), [scoped]);
   const uniqCommenters = useMemo(() => uniqueAuthors(scoped), [scoped]);
-  const kws = useMemo(() => topKeywords(eligible, 16), [eligible]);
-  const tags = useMemo(() => topHashtags(eligible, 12), [eligible]);
+  const kws = useMemo(() => topKeywords(eligible, 8), [eligible]);
+  const tags = useMemo(() => topHashtags(eligible, 8), [eligible]);
 
   const hlRe = useMemo(
     () =>
@@ -239,15 +262,15 @@ export function AnalyzeView() {
   if (!entries.length) {
     return (
       <EmptyState
-        icon={<Funnel className="size-6" />}
-        title="Load comments first"
+        icon={<Funnel className="size-4" strokeWidth={1.5} />}
+        title="No comments loaded"
         action={
           <Button variant="primary" onClick={() => setView('videos')}>
-            Go to Add Video
+            Go to videos
           </Button>
         }
       >
-        Add a YouTube video, upload a file, or try the demo comments before setting giveaway rules.
+        Load comments from YouTube, upload a file, or use the demo dataset first
       </EmptyState>
     );
   }
@@ -256,198 +279,206 @@ export function AnalyzeView() {
   const isEveryone = !filters.onePerChannel && filters.excludeOwner && !filters.topLevelOnly && filters.timePreset === 'none' && !filters.includeKeywords.length;
   const isEarlyBird = filters.timePreset === 'first1h';
 
+  const pctEligible = entries.length ? Math.round((eligible.length / entries.length) * 100) : 0;
+  const removedCount = entries.length - eligible.length;
+  const activeTerms = termTab === 'words' ? kws : tags;
+  const maxTermCount = Math.max(1, ...activeTerms.map((t) => t.count));
+
   return (
     <div className="space-y-6">
-      {/* Header + Big Next-Step CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Giveaway Rules &amp; Comments</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            <b className="text-emerald-600 dark:text-emerald-400">{fmtNum(eligible.length)}</b> out of {fmtNum(entries.length)} comments qualify right now
-            {activeFilterCount(filters) > 0 && ` · ${activeFilterCount(filters)} rule${activeFilterCount(filters) === 1 ? '' : 's'} active`}
+          <h1 className="text-[28px] leading-[1.15] font-medium text-[#171717] sm:text-[32px] dark:text-[#ededed]">Rules &amp; comments</h1>
+          <p className="mt-1 text-sm text-[#525252] tabular-nums dark:text-[#a1a1a6]">
+            <span className="font-medium text-[#171717] dark:text-[#ededed]">{fmtNum(eligible.length)}</span> of {fmtNum(entries.length)} comments qualify
+            {activeFilterCount(filters) > 0 && ` · ${activeFilterCount(filters)} active rule${activeFilterCount(filters) === 1 ? '' : 's'}`}
           </p>
         </div>
-        <Button variant="primary" size="lg" icon={<Trophy className="size-5" />} disabled={!eligible.length} onClick={() => setView('draw')}>
-          Next: Pick Winner ({fmtNum(eligible.length)}) →
+        <Button variant="primary" size="lg" icon={<Trophy className="size-4" strokeWidth={1.5} />} disabled={!eligible.length} onClick={() => setView('draw')}>
+          Continue to draw ({fmtNum(eligible.length)})
         </Button>
       </div>
 
-      {/* 1-Click Beginner Rule Presets */}
-      <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Sparkles className="size-4 text-amber-500" /> Quick Rule Presets (1-Click)
-          </span>
-        }
-        subtitle="Not sure what settings to pick? Click one of these common giveaway styles:"
-      >
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => {
-              setFilters({ ...DEFAULT_FILTERS, onePerChannel: true, excludeOwner: true, topLevelOnly: true });
-              toast('success', 'Applied Fair Giveaway rules: 1 entry per person, main comments only, owner excluded.');
-            }}
-            className={cx(
-              'rounded-2xl border p-3.5 text-left transition-all',
-              isFairStandard ? 'border-brand-500 bg-brand-50/70 ring-1 ring-brand-500 dark:bg-brand-600/15' : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800',
-            )}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold">Fair Standard</span>
-              <Badge tone="green">Recommended</Badge>
-            </div>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">1 chance per person · Main comments only · Excludes your own channel</p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setFilters({ ...DEFAULT_FILTERS, onePerChannel: false, excludeOwner: true, topLevelOnly: false });
-              toast('info', 'Every comment & reply counts as a ticket (owner still excluded).');
-            }}
-            className={cx(
-              'rounded-2xl border p-3.5 text-left transition-all',
-              isEveryone ? 'border-brand-500 bg-brand-50/70 ring-1 ring-brand-500 dark:bg-brand-600/15' : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800',
-            )}
-          >
-            <div className="text-sm font-bold">Every Comment = 1 Ticket</div>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">People who comment more get more chances · Replies included</p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setFilters({ ...DEFAULT_FILTERS, onePerChannel: true, excludeOwner: true, timePreset: 'first1h' });
-              toast('info', 'Early-Bird rule: only comments posted in the first hour after upload.');
-            }}
-            className={cx(
-              'rounded-2xl border p-3.5 text-left transition-all',
-              isEarlyBird ? 'border-brand-500 bg-brand-50/70 ring-1 ring-brand-500 dark:bg-brand-600/15' : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800',
-            )}
-          >
-            <div className="text-sm font-bold">Early-Bird Squad (1st Hour)</div>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Rewards fast subscribers who commented within 60 mins of upload</p>
-          </button>
-        </div>
-      </Card>
-
-      {/* KPI Summary Cards */}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Stat Cards: pure numbers, label + tabular figure + specific context, zero decorative icons */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: 'Loaded comments', value: fmtNum(scoped.length), icon: MessageSquare, color: 'text-sky-500', accent: 'bg-sky-500/10' },
-          { label: 'Different people', value: fmtNum(uniqCommenters), icon: Users, color: 'text-violet-500', accent: 'bg-violet-500/10' },
-          { label: 'Qualified for draw', value: `${fmtNum(eligible.length)} / ${fmtNum(entries.length)}`, icon: Funnel, color: 'text-emerald-500', accent: 'bg-emerald-500/10' },
-          { label: 'Total likes', value: fmtCompact(totalLikes), icon: Heart, color: 'text-rose-500', accent: 'bg-rose-500/10' },
-        ].map((k) => {
-          const Icon = k.icon;
-          return (
-            <div key={k.label} className="rounded-2xl border border-zinc-200/80 bg-white/90 p-4 shadow-2xs backdrop-blur-xs sm:p-5 dark:border-zinc-800/80 dark:bg-zinc-900/80">
-              <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
-                <span>{k.label}</span>
-                <span className={cx('flex size-7 items-center justify-center rounded-lg', k.accent)}>
-                  <Icon className={cx('size-3.5', k.color)} />
-                </span>
-              </div>
-              <div className="mt-2.5 text-2xl font-bold tracking-tight tabular-nums">{k.value}</div>
+          {
+            label: 'Loaded comments',
+            value: fmtNum(scoped.length),
+            meta: `Across ${fmtNum(videos.length)} video${videos.length === 1 ? '' : 's'}`,
+          },
+          {
+            label: 'Unique commenters',
+            value: fmtNum(uniqCommenters),
+            meta: `${fmtNum(scoped.length - uniqCommenters)} repeat entries`,
+          },
+          {
+            label: 'Eligible pool',
+            value: fmtNum(eligible.length),
+            meta: `${pctEligible}% of total (${fmtNum(removedCount)} filtered)`,
+            accent: true,
+          },
+          {
+            label: 'Comment likes',
+            value: fmtNum(totalLikes),
+            meta: `${scoped.length ? Math.round(totalLikes / scoped.length) : 0} avg per comment`,
+          },
+        ].map((k) => (
+          <div key={k.label} className="rounded-xl border border-black/[0.08] bg-white p-5 dark:border-white/[0.08] dark:bg-[#19191b]">
+            <div className="text-xs text-[#737373] dark:text-[#85858b]">{k.label}</div>
+            <div className={cx('mt-2 font-mono text-[28px] leading-none font-medium tabular-nums', k.accent ? 'text-[#c81e1e] dark:text-[#e5484d]' : 'text-[#171717] dark:text-[#ededed]')}>
+              {k.value}
             </div>
-          );
-        })}
+            <div className="mt-2 text-xs tabular-nums text-[#525252] dark:text-[#a1a1a6]">{k.meta}</div>
+          </div>
+        ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        {/* Friendly Rules Sidebar */}
+      {/* Quick Rule Presets */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          {
+            active: isFairStandard,
+            title: 'Standard giveaway',
+            tag: 'Recommended',
+            desc: 'One entry per person, top-level comments only, channel owner excluded',
+            apply: () => {
+              setFilters({ ...DEFAULT_FILTERS, onePerChannel: true, excludeOwner: true, topLevelOnly: true });
+              toast('success', 'Applied Standard giveaway rules');
+            },
+          },
+          {
+            active: isEveryone,
+            title: 'Every comment counts',
+            tag: undefined,
+            desc: 'Multiple comments add extra chances, replies included, owner excluded',
+            apply: () => {
+              setFilters({ ...DEFAULT_FILTERS, onePerChannel: false, excludeOwner: true, topLevelOnly: false });
+              toast('info', 'Applied Every comment counts');
+            },
+          },
+          {
+            active: isEarlyBird,
+            title: 'First hour only',
+            tag: undefined,
+            desc: 'One entry per person within 60 minutes of video publish time',
+            apply: () => {
+              setFilters({ ...DEFAULT_FILTERS, onePerChannel: true, excludeOwner: true, timePreset: 'first1h' });
+              toast('info', 'Applied First hour rule');
+            },
+          },
+        ].map((p) => (
+          <button
+            key={p.title}
+            type="button"
+            onClick={p.apply}
+            className={cx(
+              'rounded-xl border p-4 text-left transition-colors duration-150',
+              p.active
+                ? 'border-[#171717] bg-[#f4f4f5] dark:border-[#ededed] dark:bg-[#232325]'
+                : 'border-black/[0.08] bg-white hover:bg-[#f4f4f5]/60 dark:border-white/[0.08] dark:bg-[#19191b] dark:hover:bg-[#232325]/60',
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-[#171717] dark:text-[#ededed]">{p.title}</span>
+              {p.tag && <Badge tone="green">{p.tag}</Badge>}
+            </div>
+            <p className="mt-1 text-xs leading-5 text-[#525252] dark:text-[#a1a1a6]">{p.desc}</p>
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        {/* Rules Sidebar */}
         <Card
-          title="Customize Rules"
+          title="Giveaway rules"
           className="h-fit"
           actions={
-            <Button size="sm" variant="ghost" icon={<RotateCcw className="size-3.5" />} onClick={resetFilters}>
+            <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" strokeWidth={1.5} />} onClick={resetFilters}>
               Reset
             </Button>
           }
         >
           <div className="space-y-4">
-            {/* Most used toggles right at the top in plain English */}
-            <div className="space-y-3.5">
+            <div className="space-y-3">
               <Toggle
                 checked={filters.onePerChannel}
                 onChange={(onePerChannel) => setFilters({ onePerChannel })}
-                label="One chance per person"
-                description="Stops spam! Even if someone comments 20 times, they only get 1 entry."
+                label="One entry per channel"
+                description="Keeps only the earliest qualifying comment from each person"
               />
               <Toggle
                 checked={filters.topLevelOnly}
                 onChange={(topLevelOnly) => setFilters({ topLevelOnly })}
                 label="Main comments only"
-                description="Ignores replies under other people's comments."
+                description="Excludes nested replies"
               />
               <Toggle
                 checked={filters.excludeOwner}
                 onChange={(excludeOwner) => setFilters({ excludeOwner })}
-                label="Exclude my own channel"
-                description="Makes sure the video creator can't win their own giveaway."
+                label="Exclude channel owner"
+                description="Prevents the video uploader from winning"
               />
               {videos.length > 1 && (
                 <Toggle
                   checked={filters.mustCommentOnAll}
                   onChange={(mustCommentOnAll) => setFilters({ mustCommentOnAll })}
-                  label="Must comment on ALL videos"
-                  description="Person must have commented on every video you added."
+                  label="Must comment on all videos"
+                  description="Requires an entry on every selected video"
                 />
               )}
             </div>
 
-            <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            <div className="border-t border-black/[0.08] pt-4 dark:border-white/[0.08]">
               <Field
                 label={
                   <>
-                    Require a secret word or #hashtag (optional)
-                    <HelpTip text="Only comments containing this word or hashtag will qualify. Type a word and press Enter!" />
+                    Required word or hashtag
+                    <HelpTip text="Only comments containing this word or hashtag qualify. Press Enter after each term." />
                   </>
                 }
-                hint="Type a word (like #giveaway) and press Enter"
+                hint="Press Enter or comma to add"
               >
-                <KeywordInput values={filters.includeKeywords} onChange={(includeKeywords) => setFilters({ includeKeywords })} placeholder="e.g. #giveaway" />
+                <KeywordInput values={filters.includeKeywords} onChange={(includeKeywords) => setFilters({ includeKeywords })} placeholder="#giveaway" />
               </Field>
               {filters.includeKeywords.length > 1 && (
-                <div className="mt-2 flex items-center justify-between text-xs">
-                  <span className="text-zinc-500">If multiple words:</span>
+                <div className="mt-2 flex items-center justify-between text-xs text-[#525252] dark:text-[#a1a1a6]">
+                  <span>Match mode</span>
                   <Segmented
                     size="sm"
                     value={filters.includeMode}
                     onChange={(includeMode) => setFilters({ includeMode })}
                     options={[
-                      { value: 'any', label: 'Any word' },
-                      { value: 'all', label: 'All words' },
+                      { value: 'any', label: 'Any' },
+                      { value: 'all', label: 'All' },
                     ]}
                   />
                 </div>
               )}
             </div>
 
-            {/* Collapsible Extra Rules */}
-            <div className="border-t border-zinc-200 pt-3 dark:border-zinc-800">
+            <div className="border-t border-black/[0.08] pt-3 dark:border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setShowMoreRules((s) => !s)}
-                className="flex w-full items-center justify-between text-xs font-bold text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                className="flex w-full items-center justify-between text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717] dark:text-[#a1a1a6] dark:hover:text-[#ededed]"
               >
-                <span>Extra rules (time limit, blocked words, min likes)</span>
-                {showMoreRules ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                <span>Time window, blocked words &amp; likes</span>
+                {showMoreRules ? <ChevronUp className="size-4" strokeWidth={1.5} /> : <ChevronDown className="size-4" strokeWidth={1.5} />}
               </button>
 
               {(showMoreRules || filters.excludeKeywords.length > 0 || filters.timePreset !== 'none' || filters.minLikes > 0) && (
                 <div className="mt-3.5 space-y-4">
-                  <Field label="Block unwanted / spam words">
-                    <KeywordInput values={filters.excludeKeywords} onChange={(excludeKeywords) => setFilters({ excludeKeywords })} placeholder="e.g. telegram, whatsapp" />
+                  <Field label="Blocked words">
+                    <KeywordInput values={filters.excludeKeywords} onChange={(excludeKeywords) => setFilters({ excludeKeywords })} placeholder="spam, telegram" />
                   </Field>
 
                   <div className="grid grid-cols-2 gap-2">
-                    <Checkbox checked={filters.exactWord} onChange={(exactWord) => setFilters({ exactWord })} label="Whole word only" />
-                    <Checkbox checked={filters.caseInsensitive} onChange={(caseInsensitive) => setFilters({ caseInsensitive })} label="Ignore UPPER/lower" />
+                    <Checkbox checked={filters.exactWord} onChange={(exactWord) => setFilters({ exactWord })} label="Whole word" />
+                    <Checkbox checked={filters.caseInsensitive} onChange={(caseInsensitive) => setFilters({ caseInsensitive })} label="Ignore case" />
                   </div>
 
-                  <Field label="When the comment was posted">
+                  <Field label="Time window">
                     <select className={inputCls} value={filters.timePreset} onChange={(e) => setFilters({ timePreset: e.target.value as typeof filters.timePreset })}>
                       {TIME_PRESETS.map((p) => (
                         <option key={p.value} value={p.value}>
@@ -458,16 +489,16 @@ export function AnalyzeView() {
                   </Field>
                   {filters.timePreset === 'custom' && (
                     <div className="grid gap-2">
-                      <Field label="From">
+                      <Field label="Start">
                         <input type="datetime-local" className={inputCls} value={toLocalInput(filters.start)} onChange={(e) => setFilters({ start: fromLocalInput(e.target.value) })} />
                       </Field>
-                      <Field label="Until">
+                      <Field label="End">
                         <input type="datetime-local" className={inputCls} value={toLocalInput(filters.end)} onChange={(e) => setFilters({ end: fromLocalInput(e.target.value) })} />
                       </Field>
                     </div>
                   )}
 
-                  <Field label="Minimum likes on comment">
+                  <Field label="Minimum likes">
                     <NumberInput value={filters.minLikes} min={0} onChange={(minLikes) => setFilters({ minLikes })} />
                   </Field>
                 </div>
@@ -475,8 +506,8 @@ export function AnalyzeView() {
             </div>
 
             {videos.length > 1 && (
-              <div className="space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-                <div className="text-xs font-bold text-zinc-600 dark:text-zinc-400">Included videos</div>
+              <div className="space-y-2 border-t border-black/[0.08] pt-3 dark:border-white/[0.08]">
+                <div className="text-xs font-medium text-[#525252] dark:text-[#a1a1a6]">Videos in scope</div>
                 {videos.map((v) => {
                   const checked = !filters.videoIds.length || filters.videoIds.includes(v.id);
                   return (
@@ -496,13 +527,13 @@ export function AnalyzeView() {
             )}
 
             {steps.length > 0 && (
-              <div className="rounded-2xl bg-zinc-50 p-3.5 text-xs dark:bg-zinc-800/50">
-                <div className="mb-1.5 font-bold">Removed by your rules</div>
-                <ul className="space-y-1 text-zinc-600 dark:text-zinc-400">
+              <div className="rounded-lg bg-[#f4f4f5] p-3 text-xs dark:bg-[#232325]">
+                <div className="mb-1.5 font-medium text-[#171717] dark:text-[#ededed]">Filtered out</div>
+                <ul className="space-y-1 text-[#525252] dark:text-[#a1a1a6]">
                   {steps.map((s) => (
                     <li key={s.label} className="flex justify-between">
                       <span>{s.label}</span>
-                      <span className="font-semibold tabular-nums">−{fmtNum(s.removed)}</span>
+                      <span className="font-mono tabular-nums">−{fmtNum(s.removed)}</span>
                     </li>
                   ))}
                 </ul>
@@ -511,82 +542,81 @@ export function AnalyzeView() {
           </div>
         </Card>
 
-        {/* Right Column: Activity Chart, Popular Words, Qualified Comments */}
+        {/* Main Content: Asymmetric 2/3 Chart + 1/3 Ranked Term List, followed by Table */}
         <div className="space-y-6">
-          <Card
-            title={
-              <span className="flex items-center gap-2">
-                <Clock className="size-4 text-brand-600" /> Comment Activity Over Time
-              </span>
-            }
-            actions={
-              filters.timePreset === 'custom' && (
-                <Button size="sm" variant="ghost" onClick={() => setFilters({ timePreset: 'none', start: null, end: null })}>
-                  Clear date filter
-                </Button>
-              )
-            }
-          >
-            <TimeChart
-              entries={scoped}
-              startIso={filters.timePreset === 'custom' ? filters.start : null}
-              endIso={filters.timePreset === 'custom' ? filters.end : null}
-              onBrush={(start, end) => setFilters({ timePreset: 'custom', start, end })}
-            />
-          </Card>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <Card title="Most Used Words" subtitle="Click any word to require it in comments">
-              {kws.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {kws.map((k) => (
-                    <button
-                      key={k.term}
-                      onClick={() => addIncludeKeyword(k.term)}
-                      className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold hover:bg-brand-100 hover:text-brand-700 dark:bg-zinc-800 dark:hover:bg-brand-600/20 dark:hover:text-brand-400"
-                    >
-                      {k.term} <span className="text-zinc-500">{k.count}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-zinc-500">No common words found.</p>
-              )}
-            </Card>
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
             <Card
-              title={
-                <span className="flex items-center gap-1.5">
-                  <Hash className="size-4 text-sky-500" /> Popular Hashtags
-                </span>
+              title="Comments over time"
+              subtitle="Peak activity or selected time window highlighted"
+              actions={
+                filters.timePreset === 'custom' && (
+                  <Button size="sm" variant="ghost" onClick={() => setFilters({ timePreset: 'none', start: null, end: null })}>
+                    Clear range
+                  </Button>
+                )
               }
-              subtitle="Click a #hashtag to filter by it"
             >
-              {tags.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {tags.map((k) => (
-                    <button
-                      key={k.term}
-                      onClick={() => addIncludeKeyword(k.term)}
-                      className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300"
-                    >
-                      {k.term} <span className="opacity-70">{k.count}</span>
-                    </button>
+              <TimeChart
+                entries={scoped}
+                startIso={filters.timePreset === 'custom' ? filters.start : null}
+                endIso={filters.timePreset === 'custom' ? filters.end : null}
+                onBrush={(start, end) => setFilters({ timePreset: 'custom', start, end })}
+              />
+            </Card>
+
+            {/* Smaller ranked list with thin bars instead of competing boxes */}
+            <Card
+              title="Top terms"
+              subtitle="Click to require in comments"
+              actions={
+                <Segmented<'words' | 'hashtags'>
+                  size="sm"
+                  value={termTab}
+                  onChange={setTermTab}
+                  options={[
+                    { value: 'words', label: 'Words' },
+                    { value: 'hashtags', label: 'Hashtags' },
+                  ]}
+                />
+              }
+            >
+              {activeTerms.length ? (
+                <ul className="space-y-2">
+                  {activeTerms.map((k, idx) => (
+                    <li key={k.term}>
+                      <button
+                        type="button"
+                        onClick={() => addIncludeKeyword(k.term)}
+                        className="group w-full rounded-[6px] px-2 py-1 text-left transition-colors duration-150 hover:bg-[#f4f4f5] dark:hover:bg-[#232325]"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="truncate text-[#171717] dark:text-[#ededed]">{k.term}</span>
+                          <span className="font-mono tabular-nums text-[#737373] dark:text-[#85858b]">{fmtNum(k.count)}</span>
+                        </div>
+                        <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#f4f4f5] dark:bg-[#232325]">
+                          <div
+                            className={cx('h-full origin-left rounded-full', idx === 0 ? 'bg-[#c81e1e] dark:bg-[#e5484d]' : 'bg-zinc-400/60 dark:bg-zinc-600')}
+                            style={{ transform: `scaleX(${k.count / maxTermCount})` }}
+                          />
+                        </div>
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : (
-                <p className="text-xs text-zinc-500">No hashtags found in these comments.</p>
+                <p className="py-8 text-center text-xs text-[#737373] dark:text-[#85858b]">No {termTab} found</p>
               )}
             </Card>
           </div>
 
           <Card
-            title={`Qualified Comments (${fmtNum(tableRows.length)})`}
-            subtitle="Tick checkboxes on the left if you want to manually remove specific comments"
+            title={`Eligible comments (${fmtNum(tableRows.length)})`}
+            subtitle="Select rows to exclude specific comments before drawing"
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 {excludedIds.size > 0 && (
-                  <Button size="sm" variant="ghost" icon={<Undo2 className="size-3.5" />} onClick={clearExclusions}>
-                    Bring back {excludedIds.size} removed
+                  <Button size="sm" variant="ghost" icon={<Undo2 className="size-4" strokeWidth={1.5} />} onClick={clearExclusions}>
+                    Restore {excludedIds.size}
                   </Button>
                 )}
                 {selectedIds.size > 0 && (
@@ -594,29 +624,29 @@ export function AnalyzeView() {
                     <Button
                       size="sm"
                       variant="danger"
-                      icon={<Ban className="size-3.5" />}
+                      icon={<Ban className="size-4" strokeWidth={1.5} />}
                       onClick={() => {
                         excludeIds([...selectedIds]);
                         setSelected(new Set());
-                        toast('info', `Removed ${selectedIds.size} selected comments from the draw.`);
+                        toast('info', `Excluded ${selectedIds.size} entries`);
                       }}
                     >
-                      Remove from draw ({selectedIds.size})
+                      Exclude ({selectedIds.size})
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
-                      Unselect
+                      Clear
                     </Button>
                   </>
                 )}
               </div>
             }
           >
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" />
+            <div className="mb-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
                 <input
-                  className={cx(inputCls, 'pl-10')}
-                  placeholder="Search a person's name or comment…"
+                  className={cx(inputCls, 'pl-9')}
+                  placeholder="Search comments"
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -627,13 +657,13 @@ export function AnalyzeView() {
             </div>
 
             {pageRows.length === 0 ? (
-              <p className="py-10 text-center text-sm text-zinc-500">No comments match your current rules or search.</p>
+              <p className="py-10 text-center text-sm text-[#737373] dark:text-[#85858b]">No matching comments</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-zinc-200 text-xs text-zinc-500 dark:border-zinc-800">
+                  <thead className="border-b border-black/[0.08] text-xs text-[#737373] dark:border-white/[0.08] dark:text-[#85858b]">
                     <tr>
-                      <th className="w-8 py-2.5 pr-2">
+                      <th className="w-8 py-2.5 pr-2 font-normal">
                         <Checkbox
                           checked={allPageSelected}
                           onChange={(on) => {
@@ -643,77 +673,93 @@ export function AnalyzeView() {
                           }}
                         />
                       </th>
-                      <th className="py-2.5 pr-3">
-                        <button className="inline-flex items-center gap-1 font-semibold hover:text-zinc-900 dark:hover:text-white" onClick={() => toggleSort('authorName')}>
-                          Person <ArrowUpDown className="size-3" />
+                      <th className="py-2.5 pr-3 font-normal">
+                        <button type="button" className="inline-flex items-center gap-1.5 hover:text-[#171717] dark:hover:text-[#ededed]" onClick={() => toggleSort('authorName')}>
+                          Author <ArrowUpDown className="size-3.5" strokeWidth={1.5} />
                         </button>
                       </th>
-                      <th className="py-2.5 pr-3 font-semibold">Comment</th>
-                      <th className="py-2.5 pr-3 text-right">
-                        <button className="inline-flex items-center gap-1 font-semibold hover:text-zinc-900 dark:hover:text-white" onClick={() => toggleSort('likeCount')}>
-                          Likes <ArrowUpDown className="size-3" />
+                      <th className="py-2.5 pr-3 font-normal">Comment</th>
+                      <th className="py-2.5 pr-3 text-right font-normal">
+                        <button type="button" className="inline-flex items-center gap-1.5 hover:text-[#171717] dark:hover:text-[#ededed]" onClick={() => toggleSort('likeCount')}>
+                          Likes <ArrowUpDown className="size-3.5" strokeWidth={1.5} />
                         </button>
                       </th>
-                      <th className="py-2.5 text-right">
-                        <button className="inline-flex items-center gap-1 font-semibold hover:text-zinc-900 dark:hover:text-white" onClick={() => toggleSort('publishedAt')}>
-                          Date <ArrowUpDown className="size-3" />
+                      <th className="py-2.5 text-right font-normal">
+                        <button type="button" className="inline-flex items-center gap-1.5 hover:text-[#171717] dark:hover:text-[#ededed]" onClick={() => toggleSort('publishedAt')}>
+                          Date <ArrowUpDown className="size-3.5" strokeWidth={1.5} />
                         </button>
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                    {pageRows.map((e) => (
-                      <tr key={e.id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40">
-                        <td className="py-3 pr-2 align-top">
-                          <Checkbox
-                            checked={selectedIds.has(e.id)}
-                            onChange={(on) => {
-                              const next = new Set(selectedIds);
-                              if (on) next.add(e.id);
-                              else next.delete(e.id);
-                              setSelected(next);
-                            }}
-                          />
-                        </td>
-                        <td className="max-w-[10rem] py-3 pr-3 align-top">
-                          <div className="truncate font-semibold" title={e.authorName}>
-                            {e.authorName}
-                          </div>
-                          {e.type === 'reply' && <Badge tone="blue" className="mt-0.5">Reply</Badge>}
-                        </td>
-                        <td className="max-w-md py-3 pr-3 align-top text-zinc-700 dark:text-zinc-300">
-                          <p className="line-clamp-3 whitespace-pre-wrap break-words">
-                            <Highlighted text={e.text} re={hlRe} />
-                          </p>
-                          {e.commentUrl && (
-                            <a href={e.commentUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-zinc-400 hover:text-brand-600">
-                              View on YouTube <ExternalLink className="size-2.5" />
-                            </a>
+                  <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                    {pageRows.map((e) => {
+                      const isSelected = selectedIds.has(e.id);
+                      return (
+                        <tr
+                          key={e.id}
+                          className={cx(
+                            'transition-colors duration-150',
+                            isSelected ? 'bg-[#c81e1e]/[0.05] dark:bg-[#e5484d]/[0.08]' : 'hover:bg-[#f4f4f5]/70 dark:hover:bg-[#232325]/50',
                           )}
-                        </td>
-                        <td className="py-3 pr-3 text-right align-top tabular-nums whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
-                            <ThumbsUp className="size-3" /> {fmtNum(e.likeCount)}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right align-top text-xs whitespace-nowrap text-zinc-500">{fmtDate(e.publishedAt, false)}</td>
-                      </tr>
-                    ))}
+                        >
+                          <td className="py-3 pr-2 align-top">
+                            <Checkbox
+                              checked={isSelected}
+                              onChange={(on) => {
+                                const next = new Set(selectedIds);
+                                if (on) next.add(e.id);
+                                else next.delete(e.id);
+                                setSelected(next);
+                              }}
+                            />
+                          </td>
+                          <td className="max-w-[10rem] py-3 pr-3 align-top">
+                            <div className="truncate font-medium text-[#171717] dark:text-[#ededed]" title={e.authorName}>
+                              {e.authorName}
+                            </div>
+                            {e.type === 'reply' && <span className="mt-0.5 block font-mono text-[11px] text-[#737373] dark:text-[#85858b]">Reply</span>}
+                          </td>
+                          <td className="max-w-md py-3 pr-3 align-top text-[#525252] dark:text-[#a1a1a6]">
+                            <p className="line-clamp-3 whitespace-pre-wrap break-words text-[#171717] dark:text-[#ededed]">
+                              <Highlighted text={e.text} re={hlRe} />
+                            </p>
+                            {e.commentUrl && (
+                              <a
+                                href={e.commentUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 inline-flex items-center gap-1 text-xs text-[#737373] hover:text-[#171717] dark:text-[#85858b] dark:hover:text-[#ededed]"
+                              >
+                                YouTube <ExternalLink className="size-3" strokeWidth={1.5} />
+                              </a>
+                            )}
+                          </td>
+                          <td className="py-3 pr-3 text-right align-top font-mono text-xs tabular-nums whitespace-nowrap text-[#525252] dark:text-[#a1a1a6]">
+                            <span className="inline-flex items-center gap-1">
+                              <ThumbsUp className="size-3.5 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} /> {fmtNum(e.likeCount)}
+                            </span>
+                          </td>
+                          <td className="py-3 text-right align-top font-mono text-xs whitespace-nowrap tabular-nums text-[#737373] dark:text-[#85858b]">
+                            {fmtDate(e.publishedAt, false)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
 
             {totalPages > 1 && (
-              <div className="mt-4 flex items-center justify-between text-xs text-zinc-500">
+              <div className="mt-4 flex items-center justify-between font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
                 <span>
                   Page {safePage} of {totalPages}
                 </span>
-                <div className="flex gap-1.5">
-                  <Button size="sm" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} icon={<ChevronLeft className="size-3.5" />}>
+                <div className="flex gap-1.5 font-sans">
+                  <Button size="sm" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} icon={<ChevronLeft className="size-4" strokeWidth={1.5} />}>
                     Prev
                   </Button>
-                  <Button size="sm" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)} icon={<ChevronRight className="size-3.5" />}>
+                  <Button size="sm" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)} icon={<ChevronRight className="size-4" strokeWidth={1.5} />}>
                     Next
                   </Button>
                 </div>

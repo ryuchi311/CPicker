@@ -10,7 +10,6 @@ import {
   Download,
   ExternalLink,
   Flag,
-  Flame,
   Gauge,
   Gift,
   Hash,
@@ -18,8 +17,8 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Shuffle,
   SkipForward,
-  Sparkles,
   Star,
   ThumbsUp,
   Trophy,
@@ -38,40 +37,26 @@ import { Alert, Badge, Button, Card, Checkbox, EmptyState, Field, Modal, NumberI
 import { PromoGamesShowcase } from './PromoGames';
 import { SupportTipBanner } from './SupportTip';
 
-const CONFETTI_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#eab308', '#06b6d4'];
-const WHEEL_PALETTE = ['#e11d48', '#d97706', '#059669', '#2563eb', '#7c3aed', '#db2777', '#0891b2', '#ea580c'];
-const CAPSULE_COLORS = ['from-rose-500 to-pink-600', 'from-amber-400 to-orange-500', 'from-emerald-400 to-teal-600', 'from-sky-400 to-indigo-600', 'from-violet-500 to-purple-700'];
-const AVATAR_GRADIENTS = [
-  'from-rose-500 to-orange-500',
-  'from-amber-500 to-yellow-500',
-  'from-emerald-500 to-teal-500',
-  'from-sky-500 to-indigo-500',
-  'from-violet-500 to-fuchsia-500',
-  'from-pink-500 to-rose-500',
-];
-const CIPHER_CHARS = '░▒▓█@#$%&*0123456789ABCDEF<>?';
+const CONFETTI_COLORS = ['#c81e1e', '#d97706', '#16a34a', '#2563eb', '#ededed'];
+const WHEEL_PALETTE = ['#c81e1e', '#d97706', '#15803d', '#1d4ed8', '#b45309', '#0f766e', '#374151', '#991b1b'];
+const CAPSULE_FILLS = ['#c81e1e', '#d97706', '#15803d', '#1d4ed8', '#52525b'];
+const CIPHER_CHARS = '0123456789ABCDEF#/-:';
 
 export const DRAW_MODE_OPTIONS: { value: DrawMode; label: string; desc: string; icon: typeof Dices }[] = [
-  { value: 'slot', label: 'Slot Drum', desc: '3-row spotlight reel', icon: Dices },
-  { value: 'wheel', label: 'Fortune Wheel', desc: 'Spinning prize wheel', icon: CircleDot },
-  { value: 'cards', label: 'Mystery Cards', desc: 'Shuffle & 3D flip', icon: Sparkles },
-  { value: 'gacha', label: 'Capsule Drop', desc: 'Gacha prize dome', icon: Gift },
-  { value: 'race', label: 'Finalist Race', desc: 'Sprint to finish line', icon: Flag },
-  { value: 'matrix', label: 'Cyber Decrypt', desc: 'Terminal cipher lock', icon: Hash },
+  { value: 'slot', label: 'Slot drum', desc: 'Three-row reel', icon: Dices },
+  { value: 'wheel', label: 'Fortune wheel', desc: 'Segmented prize wheel', icon: CircleDot },
+  { value: 'cards', label: 'Mystery cards', desc: 'Shuffle & card flip', icon: Shuffle },
+  { value: 'gacha', label: 'Capsule drop', desc: 'Prize dome release', icon: Gift },
+  { value: 'race', label: 'Finalist race', desc: 'Five-lane sprint', icon: Flag },
+  { value: 'matrix', label: 'Cipher lock', desc: 'Character decode', icon: Hash },
 ];
 
 export const DRAW_SPEED_OPTIONS: { value: DrawSpeed; label: string; hint: string; mult: number; ticks: number }[] = [
-  { value: 'fast', label: 'Fast', hint: '~1.5s', mult: 0.55, ticks: 14 },
-  { value: 'normal', label: 'Normal', hint: '~3s', mult: 1, ticks: 24 },
-  { value: 'suspense', label: 'Suspense', hint: '~5.5s', mult: 1.75, ticks: 32 },
-  { value: 'dramatic', label: 'Dramatic', hint: '~8s', mult: 2.5, ticks: 40 },
+  { value: 'fast', label: 'Fast', hint: '1.5s', mult: 0.55, ticks: 14 },
+  { value: 'normal', label: 'Normal', hint: '3s', mult: 1, ticks: 24 },
+  { value: 'suspense', label: 'Suspense', hint: '5.5s', mult: 1.75, ticks: 32 },
+  { value: 'dramatic', label: 'Dramatic', hint: '8s', mult: 2.5, ticks: 40 },
 ];
-
-function avatarGradient(name: string): string {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length];
-}
 
 function initials(name: string): string {
   const clean = name.replace(/^@/, '').trim();
@@ -89,31 +74,25 @@ function scrambleText(target: string, progress01: number, seed: number): string 
   return out;
 }
 
-/* ------------------------------------------------------------------ */
-/* Confetti burst                                                      */
-/* ------------------------------------------------------------------ */
-
 function ConfettiBurst() {
   const pieces = useMemo(
     () =>
-      Array.from({ length: 40 }, (_, i) => ({
+      Array.from({ length: 28 }, (_, i) => ({
         left: `${(i * 97) % 100}%`,
         color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-        delay: `${(i % 9) * 50}ms`,
-        dur: `${1.5 + (i % 5) * 0.22}s`,
-        dx: `${((i % 7) - 3) * 28}px`,
-        rot: `${(i % 2 === 0 ? 1 : -1) * (420 + (i % 5) * 110)}deg`,
-        round: i % 3 === 0,
-        wide: i % 4 === 1,
+        delay: `${(i % 6) * 45}ms`,
+        dur: `${1.5 + (i % 4) * 0.2}s`,
+        dx: `${((i % 7) - 3) * 24}px`,
+        rot: `${(i % 2 === 0 ? 1 : -1) * (360 + (i % 5) * 90)}deg`,
       })),
     [],
   );
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 z-20 h-80 overflow-hidden">
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 z-20 h-72 overflow-hidden">
       {pieces.map((p, i) => (
         <span
           key={i}
-          className={cx('confetti absolute top-0 inline-block', p.round ? 'size-2.5 rounded-full' : p.wide ? 'h-2 w-4 rounded-xs' : 'size-2.5 rounded-xs')}
+          className="confetti absolute top-0 inline-block h-2 w-3 rounded-[2px]"
           style={
             {
               left: p.left,
@@ -131,7 +110,7 @@ function ConfettiBurst() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Winner / Alternate Card                                             */
+/* Signature Perforated Raffle Ticket Winner Card                      */
 /* ------------------------------------------------------------------ */
 
 function WinnerCard({
@@ -192,108 +171,102 @@ function WinnerCard({
   };
 
   const shown = miniSpin ?? entry;
+  const stubCode = `#${String(slot).padStart(3, '0')}`;
 
   return (
     <article
       style={{ animationDelay: `${delayMs}ms` }}
-      className={cx(
-        'animate-pop-in relative overflow-hidden rounded-2xl border p-4 shadow-sm transition-shadow sm:p-5',
-        kind === 'winner'
-          ? 'border-amber-300/90 bg-gradient-to-br from-amber-50/90 via-white to-rose-50/40 shadow-amber-500/5 dark:border-amber-700/70 dark:from-amber-950/35 dark:via-zinc-900 dark:to-zinc-900'
-          : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900',
-      )}
+      className="animate-pop-in flex overflow-hidden rounded-xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-white/[0.08] dark:bg-[#19191b] dark:shadow-none"
     >
-      {kind === 'winner' && slot === 1 && !miniSpin && (
-        <div aria-hidden className="animate-shimmer pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-transparent via-amber-300/20 to-transparent" />
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className={cx('flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-xs font-bold text-white shadow-sm', avatarGradient(shown.authorName))}>
-            {initials(shown.authorName)}
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={kind === 'winner' ? 'amber' : 'zinc'}>
-                {kind === 'winner' ? (
-                  <>
-                    <Trophy className="size-3" /> Winner #{slot}
-                  </>
-                ) : (
-                  `Alternate #${slot}`
-                )}
-              </Badge>
-              <span key={shown.id} className={cx('truncate font-semibold', miniSpin && 'animate-slot text-brand-600 dark:text-brand-400')}>
-                {shown.authorName}
-              </span>
-              {shown.type === 'reply' && <Badge tone="blue">Reply</Badge>}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-            <ThumbsUp className="size-3" /> {fmtNum(shown.likeCount)}
-          </span>
-          {!miniSpin && onCopyAnnouncement && (
-            <Button size="sm" variant="subtle" onClick={onCopyAnnouncement} icon={<Copy className="size-3.5" />} title="Copy congratulation post for YouTube">
-              Copy post
-            </Button>
+      {/* Signature Raffle Ticket Stub */}
+      <div className="ticket-perf flex w-20 shrink-0 flex-col items-center justify-center bg-[#fafafa] px-2 py-4 text-center sm:w-24 dark:bg-[#141415]">
+        <span className="font-mono text-[11px] text-[#737373] dark:text-[#85858b]">{kind === 'winner' ? 'Winner' : 'Alternate'}</span>
+        <span
+          className={cx(
+            'mt-1 font-mono text-xl font-medium tabular-nums',
+            kind === 'winner' ? 'text-[#c81e1e] dark:text-[#e5484d]' : 'text-[#525252] dark:text-[#a1a1a6]',
           )}
-          {!miniSpin && shown.commentUrl && (
-            <a
-              href={shown.commentUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:text-brand-500 dark:hover:bg-brand-600/10"
-            >
-              Open <ExternalLink className="size-3" />
-            </a>
-          )}
-          {!confirming ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!canReroll || !!miniSpin}
-              onClick={() => setConfirming(true)}
-              icon={<RefreshCw className={cx('size-3.5', miniSpin && 'animate-spin')} />}
-              title={canReroll ? 'Re-roll this slot (asks confirmation)' : 'No remaining eligible entries'}
-            >
-              Re-roll
-            </Button>
-          ) : (
-            <div className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 p-0.5 dark:border-amber-800 dark:bg-amber-950/60">
-              <Button size="sm" variant="primary" onClick={triggerReroll} icon={<RefreshCw className="size-3" />}>
-                Confirm re-roll
-              </Button>
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                className="rounded p-1 text-zinc-500 hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
-                aria-label="Cancel re-roll"
-              >
-                <X className="size-3.5" />
-              </button>
-            </div>
-          )}
-        </div>
+        >
+          {stubCode}
+        </span>
       </div>
 
-      <p className={cx('mt-3 whitespace-pre-wrap text-sm leading-relaxed text-zinc-800 dark:text-zinc-200', miniSpin && 'line-clamp-2 opacity-60')}>{shown.text}</p>
+      <div className="min-w-0 flex-1 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f4f4f5] font-mono text-xs font-medium text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
+              {initials(shown.authorName)}
+            </div>
+            <span key={shown.id} className={cx('truncate text-[15px] font-medium text-[#171717] dark:text-[#ededed]', miniSpin && 'animate-slot')}>
+              {shown.authorName}
+            </span>
+            {shown.type === 'reply' && <Badge>Reply</Badge>}
+          </div>
 
-      {!miniSpin && (
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
-          <span>Video: {entry.videoId}</span>
-          {entry.publishedAt && <span>Posted: {fmtDate(entry.publishedAt)}</span>}
-          <span className="font-mono text-[11px]">ID: {entry.id}</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 px-2 font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
+              <ThumbsUp className="size-3.5" strokeWidth={1.5} /> {fmtNum(shown.likeCount)}
+            </span>
+            {!miniSpin && onCopyAnnouncement && (
+              <Button size="sm" variant="subtle" onClick={onCopyAnnouncement} icon={<Copy className="size-4" strokeWidth={1.5} />}>
+                Copy post
+              </Button>
+            )}
+            {!miniSpin && shown.commentUrl && (
+              <a
+                href={shown.commentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1 rounded-[6px] px-2.5 text-xs text-[#525252] transition-colors duration-150 hover:bg-[#f4f4f5] hover:text-[#171717] dark:text-[#a1a1a6] dark:hover:bg-[#232325] dark:hover:text-[#ededed]"
+              >
+                Comment <ExternalLink className="size-3.5" strokeWidth={1.5} />
+              </a>
+            )}
+            {!confirming ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={!canReroll || !!miniSpin}
+                onClick={() => setConfirming(true)}
+                icon={<RefreshCw className={cx('size-4', miniSpin && 'animate-spin')} strokeWidth={1.5} />}
+                title={canReroll ? 'Re-roll this slot' : 'No remaining eligible entries'}
+              >
+                Re-roll
+              </Button>
+            ) : (
+              <div className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-0.5 dark:border-white/[0.08] dark:bg-[#232325]">
+                <Button size="sm" variant="primary" onClick={triggerReroll}>
+                  Confirm
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setConfirming(false)}
+                  className="rounded p-1 text-[#737373] hover:text-[#171717] dark:text-[#85858b] dark:hover:text-[#ededed]"
+                  aria-label="Cancel re-roll"
+                >
+                  <X className="size-4" strokeWidth={1.5} />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      )}
+
+        <p className={cx('mt-3 whitespace-pre-wrap text-sm leading-6 text-[#171717] dark:text-[#ededed]', miniSpin && 'line-clamp-2 opacity-60')}>{shown.text}</p>
+
+        {!miniSpin && (
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
+            <span>Video {entry.videoId}</span>
+            {entry.publishedAt && <span>{fmtDate(entry.publishedAt)}</span>}
+            <span>ID {entry.id}</span>
+          </div>
+        )}
+      </div>
     </article>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Shared Stage State + 6 Distinct Visual Stages                       */
+/* Live Draw Stage (The Rich Moment)                                   */
 /* ------------------------------------------------------------------ */
 
 interface StageState {
@@ -319,25 +292,21 @@ interface StageState {
 function LockedStrip({ locked }: { locked: StageState['locked'] }) {
   if (!locked.length) return null;
   return (
-    <div className="relative z-10 mb-5 flex flex-wrap justify-center gap-2">
+    <div className="mb-5 flex flex-wrap justify-center gap-2">
       {locked.map((l, i) => (
         <div
           key={i}
-          className={cx(
-            'animate-pop-in inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
-            l.isWinner ? 'border-amber-400/50 bg-amber-400/15 text-amber-200' : 'border-zinc-600 bg-zinc-800/80 text-zinc-200',
-          )}
+          className="animate-pop-in inline-flex items-center gap-1.5 rounded-[6px] border border-white/[0.08] bg-[#19191b] px-2.5 py-1 text-xs text-[#ededed]"
         >
-          {l.isWinner ? <Trophy className="size-3 text-amber-400" /> : <Star className="size-3 text-zinc-400" />}
-          <span>{l.label}:</span>
-          <span className="text-white">{l.entry.authorName}</span>
+          {l.isWinner ? <Trophy className="size-3.5 text-amber-400" strokeWidth={1.5} /> : <Star className="size-3.5 text-[#85858b]" strokeWidth={1.5} />}
+          <span className="text-[#a1a1a6]">{l.label}:</span>
+          <span className="font-medium">{l.entry.authorName}</span>
         </div>
       ))}
     </div>
   );
 }
 
-/** Mode 2: SVG Spinning Fortune Wheel */
 function WheelStageBody({ stage }: { stage: StageState }) {
   const slices = stage.wheelSlices;
   const n = slices.length;
@@ -354,26 +323,23 @@ function WheelStageBody({ stage }: { stage: StageState }) {
   const cy0 = 150;
 
   return (
-    <div className="relative z-10 my-5 flex flex-col items-center">
+    <div className="my-5 flex flex-col items-center">
       <div className="relative flex items-center justify-center">
-        {stage.justLocked && (
-          <div aria-hidden className="animate-shockwave pointer-events-none absolute inset-0 rounded-full border-4 border-amber-400/60" />
-        )}
+        {stage.justLocked && <div aria-hidden className="animate-shockwave pointer-events-none absolute inset-0 rounded-full border-2 border-amber-400/50" />}
 
         <div
           className={cx(
-            'pointer-events-none absolute -top-3 left-1/2 z-20 -translate-x-1/2 drop-shadow-[0_4px_8px_rgba(0,0,0,0.7)] transition-transform duration-75',
+            'pointer-events-none absolute -top-3 left-1/2 z-20 -translate-x-1/2 transition-transform duration-75',
             !stage.justLocked && stage.tickSeed % 2 === 0 && '-rotate-6',
           )}
         >
-          <svg width="32" height="34" viewBox="0 0 32 34">
-            <polygon points="16,32 3,4 29,4" fill="#fbbf24" stroke="#78350f" strokeWidth="2.5" strokeLinejoin="round" />
-            <circle cx="16" cy="9" r="3" fill="#fef3c7" />
+          <svg width="28" height="30" viewBox="0 0 32 34">
+            <polygon points="16,32 4,4 28,4" fill="#fbbf24" stroke="#141415" strokeWidth="2.5" strokeLinejoin="round" />
           </svg>
         </div>
 
-        <svg viewBox="0 0 300 300" className="size-68 drop-shadow-2xl sm:size-76">
-          <circle cx={cx0} cy={cy0} r={r + 10} fill="#18181b" stroke="#fbbf24" strokeWidth="4" />
+        <svg viewBox="0 0 300 300" className="size-68 sm:size-76">
+          <circle cx={cx0} cy={cy0} r={r + 8} fill="#19191b" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
           <g transform={`rotate(${rotation} ${cx0} ${cy0})`}>
             {slices.map((s, i) => {
               const a0 = ((i * sliceDeg - 90) * Math.PI) / 180;
@@ -393,37 +359,36 @@ function WheelStageBody({ stage }: { stage: StageState }) {
                   {n === 1 ? (
                     <circle cx={cx0} cy={cy0} r={r} fill={WHEEL_PALETTE[0]} />
                   ) : (
-                    <path d={path} fill={isWinSlice ? '#f59e0b' : WHEEL_PALETTE[i % WHEEL_PALETTE.length]} stroke="#18181b" strokeWidth="1.5" />
+                    <path d={path} fill={isWinSlice ? '#d97706' : WHEEL_PALETTE[i % WHEEL_PALETTE.length]} stroke="#0f0f10" strokeWidth="1.5" />
                   )}
                   <g transform={`rotate(${midDeg} ${cx0} ${cy0})`}>
-                    <text x={cx0 + r * 0.62} y={cy0 + 3.5} fill="#fff" fontSize={n > 12 ? '8.5' : '10'} fontWeight="700" textAnchor="middle">
+                    <text x={cx0 + r * 0.62} y={cy0 + 3.5} fill="#fff" fontSize={n > 12 ? '8.5' : '10'} fontWeight="500" textAnchor="middle">
                       {label}
                     </text>
                   </g>
-                  <circle cx={x0} cy={y0} r="2.8" fill="#fde68a" stroke="#78350f" strokeWidth="1" />
+                  <circle cx={x0} cy={y0} r="2.2" fill="#ededed" />
                 </g>
               );
             })}
           </g>
-          <circle cx={cx0} cy={cy0} r="24" fill="#18181b" stroke="#fbbf24" strokeWidth="3.5" />
-          <circle cx={cx0} cy={cy0} r="10" fill="#fbbf24" />
+          <circle cx={cx0} cy={cy0} r="22" fill="#0f0f10" stroke="rgba(255,255,255,0.2)" strokeWidth="2" />
+          <circle cx={cx0} cy={cy0} r="6" fill="#e5484d" />
         </svg>
       </div>
 
       {stage.justLocked && (
-        <div className="animate-lock-flash mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-400 bg-amber-400/20 px-4 py-2 text-sm font-bold text-amber-200">
-          <Trophy className="size-4 text-amber-400" /> {stage.target.authorName}
+        <div className="animate-lock-flash mt-3 inline-flex items-center gap-2 rounded-lg border border-white/[0.12] bg-[#19191b] px-4 py-2 text-sm font-medium text-[#ededed]">
+          <Trophy className="size-4 text-amber-400" strokeWidth={1.5} /> {stage.target.authorName}
         </div>
       )}
     </div>
   );
 }
 
-/** Mode 3: 3D Mystery Cards Pack Flip */
 function CardsStageBody({ stage }: { stage: StageState }) {
   const winningCardIdx = stage.slotIndex % 6;
   return (
-    <div className="relative z-10 my-6">
+    <div className="my-6">
       {!stage.justLocked ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {Array.from({ length: 6 }, (_, i) => {
@@ -431,129 +396,101 @@ function CardsStageBody({ stage }: { stage: StageState }) {
             return (
               <div
                 key={i}
-                style={{ animationDelay: `${i * 55}ms` }}
+                style={{ animationDelay: `${i * 50}ms` }}
                 className={cx(
-                  'animate-card-shuffle flex aspect-[3/4] flex-col items-center justify-center rounded-2xl border p-2 text-center transition-all',
-                  active
-                    ? 'scale-105 border-amber-400 bg-gradient-to-br from-amber-500/30 via-brand-600/30 to-violet-600/30 shadow-lg shadow-amber-500/20'
-                    : 'border-white/15 bg-gradient-to-br from-zinc-800 to-zinc-900 opacity-75',
+                  'animate-card-shuffle flex aspect-[3/4] flex-col items-center justify-center rounded-xl border p-2 text-center transition-colors duration-150',
+                  active ? 'border-[#e5484d] bg-[#232325]' : 'border-white/[0.08] bg-[#19191b]',
                 )}
               >
-                <Sparkles className={cx('size-6', active ? 'text-amber-300' : 'text-zinc-500')} />
-                <span className="mt-2 font-mono text-[10px] tracking-widest text-zinc-400 uppercase">Mystery</span>
+                <span className="font-mono text-xs tabular-nums text-[#85858b]">#{i + 1}</span>
               </div>
             );
           })}
         </div>
       ) : (
-        <div className="animate-card-reveal relative mx-auto max-w-md rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-amber-500/25 via-zinc-900 to-rose-500/20 p-5 text-center shadow-2xl shadow-amber-500/20">
-          <div className="mx-auto inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950">
-            <Sparkles className="size-3" /> CARD #{winningCardIdx + 1} REVEALED
-          </div>
-          <div className={cx('mx-auto mt-3 flex size-12 items-center justify-center rounded-full bg-gradient-to-br text-base font-bold text-white shadow', avatarGradient(stage.target.authorName))}>
-            {initials(stage.target.authorName)}
-          </div>
-          <div className="mt-2 text-2xl font-extrabold">{stage.target.authorName}</div>
-          <p className="mt-1 line-clamp-2 text-xs text-zinc-300">{stage.target.text}</p>
+        <div className="animate-card-reveal mx-auto max-w-md rounded-xl border border-white/[0.16] bg-[#19191b] p-5 text-center">
+          <div className="font-mono text-xs text-[#a1a1a6]">Card #{winningCardIdx + 1}</div>
+          <div className="mt-2 text-2xl font-medium text-[#ededed]">{stage.target.authorName}</div>
+          <p className="mt-1.5 line-clamp-2 text-xs text-[#a1a1a6]">{stage.target.text}</p>
         </div>
       )}
     </div>
   );
 }
 
-/** Mode 4: Capsule / Gacha Prize Drop */
 function GachaStageBody({ stage }: { stage: StageState }) {
   return (
-    <div className="relative z-10 my-6 flex flex-col items-center">
+    <div className="my-6 flex flex-col items-center">
       {!stage.justLocked ? (
-        <div className="relative flex h-44 w-full max-w-md items-center justify-center overflow-hidden rounded-3xl border-2 border-white/15 bg-gradient-to-b from-white/10 to-black/40 p-4 backdrop-blur">
+        <div className="relative flex h-44 w-full max-w-md items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-[#141415] p-4">
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {CAPSULE_COLORS.map((grad, i) => {
-              const hot = stage.tickSeed % CAPSULE_COLORS.length === i;
+            {CAPSULE_FILLS.map((fill, i) => {
+              const hot = stage.tickSeed % CAPSULE_FILLS.length === i;
               return (
                 <div
                   key={i}
-                  style={{ animationDelay: `${i * 75}ms` }}
+                  style={{ animationDelay: `${i * 60}ms`, backgroundColor: fill }}
                   className={cx(
-                    'animate-gacha-bounce relative flex size-14 items-center justify-center rounded-full bg-gradient-to-br shadow-lg transition-transform',
-                    grad,
-                    hot && 'scale-115 ring-3 ring-amber-300',
+                    'animate-gacha-bounce relative flex size-13 items-center justify-center rounded-full transition-transform duration-150',
+                    hot && 'ring-2 ring-white',
                   )}
                 >
-                  <div className="h-0.5 w-full bg-black/30" />
-                  <div className="absolute size-4 rounded-full border-2 border-white/70 bg-white/30" />
+                  <div className="h-0.5 w-full bg-black/35" />
+                  <div className="absolute size-3.5 rounded-full bg-white/80" />
                 </div>
               );
             })}
           </div>
-          <div className="absolute inset-x-0 bottom-2 text-center font-mono text-[11px] tracking-widest text-amber-300/80 uppercase">
-            Mixing capsules… {stage.curr.authorName}
-          </div>
+          <div className="absolute inset-x-0 bottom-2.5 text-center font-mono text-xs text-[#a1a1a6]">{stage.curr.authorName}</div>
         </div>
       ) : (
-        <div className="animate-capsule-drop relative mx-auto w-full max-w-md rounded-2xl border-2 border-amber-400 bg-gradient-to-b from-amber-500/20 via-zinc-900 to-zinc-950 p-5 text-center shadow-2xl">
-          <div aria-hidden className="animate-shockwave pointer-events-none absolute top-1/2 left-1/2 size-32 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-400" />
-          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-zinc-950 shadow-lg">
-            <Gift className="size-7" />
+        <div className="animate-capsule-drop relative mx-auto w-full max-w-md rounded-xl border border-white/[0.16] bg-[#19191b] p-5 text-center">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-[#232325] text-amber-400">
+            <Gift className="size-5" strokeWidth={1.5} />
           </div>
-          <div className="mt-3 text-xs font-bold tracking-wider text-amber-300 uppercase">Golden Capsule Opened!</div>
-          <div className="mt-1 text-2xl font-extrabold">{stage.target.authorName}</div>
-          <p className="mt-1 line-clamp-2 text-xs text-zinc-300">{stage.target.text}</p>
+          <div className="mt-3 text-xs text-[#a1a1a6]">Selected capsule</div>
+          <div className="mt-1 text-2xl font-medium text-[#ededed]">{stage.target.authorName}</div>
+          <p className="mt-1 line-clamp-2 text-xs text-[#a1a1a6]">{stage.target.text}</p>
         </div>
       )}
     </div>
   );
 }
 
-/** Mode 5: Finalist Sprint Race */
 function RaceStageBody({ stage }: { stage: StageState }) {
   const racers = stage.contenders;
   const p = stage.justLocked ? 1 : stage.slotProgress01;
 
   return (
-    <div className="relative z-10 my-5 space-y-2.5 rounded-2xl border border-white/10 bg-black/45 p-4">
-      <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-400 uppercase">
+    <div className="my-5 space-y-2.5 rounded-xl border border-white/[0.08] bg-[#141415] p-4">
+      <div className="flex items-center justify-between font-mono text-xs text-[#85858b]">
         <span>Start</span>
-        <span className="flex items-center gap-1 text-amber-300">
-          <Flag className="size-3" /> Finish Line
+        <span className="inline-flex items-center gap-1.5 text-[#a1a1a6]">
+          <Flag className="size-3.5" strokeWidth={1.5} /> Finish
         </span>
       </div>
 
       {racers.map((r, i) => {
         const isWinner = r.id === stage.target.id;
-        // Deterministic bouncy lane progress; winner surges ahead near the finish
         const wave = Math.sin(stage.tickSeed * 0.9 + i * 2.1) * 4;
-        const rawPct = isWinner
-          ? p * 92 + (p > 0.72 ? (p - 0.72) * 28 : 0)
-          : Math.min(86, p * (72 + ((i * 11) % 14)) + wave);
-        const pct = stage.justLocked ? (isWinner ? 100 : 72 + ((i * 7) % 16)) : Math.max(4, Math.min(96, rawPct));
+        const rawPct = isWinner ? p * 92 + (p > 0.72 ? (p - 0.72) * 28 : 0) : Math.min(86, p * (72 + ((i * 11) % 14)) + wave);
+        const ratio = (stage.justLocked ? (isWinner ? 100 : 72 + ((i * 7) % 16)) : Math.max(6, Math.min(96, rawPct))) / 100;
 
         return (
-          <div key={`${r.id}-${i}`} className="relative flex items-center gap-2.5">
-            <div className="relative h-8 flex-1 overflow-hidden rounded-full border border-white/10 bg-zinc-900/90">
-              {/* Checkered finish line */}
-              <div aria-hidden className="absolute inset-y-0 right-2 w-1.5 bg-gradient-to-b from-amber-400 via-white to-amber-400 opacity-60" />
-              {/* Racer bar */}
+          <div key={`${r.id}-${i}`} className="flex items-center gap-2.5">
+            <div className="relative h-8 flex-1 overflow-hidden rounded-lg border border-white/[0.08] bg-[#19191b]">
               <div
                 className={cx(
-                  'flex h-full items-center justify-end rounded-full pr-2 transition-[width] duration-75',
-                  isWinner && stage.justLocked ? 'bg-gradient-to-r from-amber-500 to-rose-500' : 'bg-gradient-to-r from-zinc-700 to-zinc-600',
+                  'h-full w-full origin-left transition-transform duration-75',
+                  isWinner && stage.justLocked ? 'bg-[#e5484d]' : 'bg-[#2b2b2e]',
                 )}
-                style={{ width: `${pct}%` }}
-              >
-                <span className={cx('flex size-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[10px] font-bold text-white shadow', avatarGradient(r.authorName))}>
-                  {initials(r.authorName)}
-                </span>
-              </div>
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-semibold text-white drop-shadow">
+                style={{ transform: `scaleX(${ratio})` }}
+              />
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-medium text-[#ededed]">
                 {r.authorName}
               </span>
             </div>
-            {stage.justLocked && isWinner && (
-              <Badge tone="amber" className="shrink-0">
-                <Trophy className="size-3" /> 1st
-              </Badge>
-            )}
+            {stage.justLocked && isWinner && <Badge tone="amber">1st</Badge>}
           </div>
         );
       })}
@@ -561,58 +498,48 @@ function RaceStageBody({ stage }: { stage: StageState }) {
   );
 }
 
-/** Mode 6: Cyber Matrix / Hacker Decrypt */
 function MatrixStageBody({ stage }: { stage: StageState }) {
   const p = stage.justLocked ? 1 : stage.slotProgress01 * 0.88;
   const handle = scrambleText(stage.target.authorName, p, stage.tickSeed);
   const snippet = scrambleText(stage.target.text || '…', p * 0.9, stage.tickSeed + 7);
 
   return (
-    <div className="relative z-10 my-6 rounded-2xl border border-emerald-500/40 bg-black/80 p-5 font-mono text-left shadow-inner">
-      <div className="flex items-center justify-between border-b border-emerald-500/20 pb-2 text-[11px] text-emerald-400/80">
-        <span>root@csprng://decrypt-winner --slot={stage.slotIndex + 1}</span>
+    <div className="my-6 rounded-xl border border-white/[0.08] bg-[#0a0a0b] p-5 font-mono text-left">
+      <div className="flex items-center justify-between border-b border-white/[0.08] pb-2 text-xs tabular-nums text-[#85858b]">
+        <span>csprng://slot-{stage.slotIndex + 1}</span>
         <span>{Math.round(p * 100)}%</span>
       </div>
       <div className="mt-4 space-y-2">
-        <div className="text-xs text-emerald-500/70">&gt; resolving sha256 pool &amp; rejection-sampled uint32…</div>
+        <div className="text-xs text-[#85858b]">Resolving SHA-256 pool &amp; rejection-sampled uint32</div>
         <div
           className={cx(
-            'rounded-xl border px-4 py-3 text-xl font-bold tracking-wider sm:text-2xl',
-            stage.justLocked ? 'animate-lock-flash border-amber-400 bg-amber-400/15 text-amber-300' : 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300',
+            'rounded-lg border px-4 py-3 text-xl font-medium sm:text-2xl',
+            stage.justLocked ? 'animate-lock-flash border-[#4cc38a]/40 bg-[#4cc38a]/10 text-[#4cc38a]' : 'border-white/[0.08] bg-[#141415] text-[#ededed]',
           )}
         >
           {handle}
         </div>
-        <div className="line-clamp-1 text-xs text-emerald-200/70">&gt; payload: {snippet}</div>
+        <div className="line-clamp-1 text-xs text-[#a1a1a6]">{snippet}</div>
       </div>
     </div>
   );
 }
 
-/** Stage Shell */
 function DrawStage({ stage, onSkip }: { stage: StageState; onSkip: () => void }) {
   const isSuspensePhase = !stage.justLocked && stage.slotProgress01 > 0.72 && (stage.speed === 'suspense' || stage.speed === 'dramatic');
 
   return (
-    <div
-      className={cx(
-        'relative overflow-hidden rounded-3xl border bg-gradient-to-b from-zinc-900 via-zinc-950 to-zinc-900 p-6 text-white shadow-2xl transition-colors sm:p-8',
-        isSuspensePhase ? 'border-rose-500/70' : 'border-amber-500/40',
-      )}
-    >
-      <div aria-hidden className="animate-stage-pulse pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-brand-600/25 blur-3xl" />
-      <div aria-hidden className="animate-stage-pulse pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-amber-500/20 blur-3xl" />
-
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-300">
-          <Sparkles className="size-3.5" /> {stage.slotLabel} ({stage.slotIndex + 1} of {stage.totalSlots})
+    <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f0f10] p-6 text-[#ededed] sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono text-xs tabular-nums text-[#a1a1a6]">
+          {stage.slotLabel} · {stage.slotIndex + 1} of {stage.totalSlots}
         </span>
         {isSuspensePhase ? (
-          <span className="inline-flex animate-pulse items-center gap-1 rounded-full bg-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-300">
-            <Flame className="size-3.5" /> FINAL LOCK…
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#e5484d]">
+            <span className="size-1.5 rounded-full bg-[#e5484d]" /> Final lock
           </span>
         ) : (
-          <span className="font-mono text-xs text-zinc-400">CSPRNG · {stage.speed.toUpperCase()}</span>
+          <span className="font-mono text-xs text-[#85858b]">crypto.getRandomValues · {stage.speed}</span>
         )}
       </div>
 
@@ -627,8 +554,8 @@ function DrawStage({ stage, onSkip }: { stage: StageState; onSkip: () => void })
       ) : stage.mode === 'matrix' ? (
         <MatrixStageBody stage={stage} />
       ) : (
-        <div className="relative z-10 my-6 overflow-hidden rounded-2xl border border-white/10 bg-black/40 p-4 backdrop-blur">
-          <div className="flex items-center justify-center gap-2 py-1.5 text-xs text-zinc-500 opacity-50 select-none">
+        <div className="my-6 overflow-hidden rounded-xl border border-white/[0.08] bg-[#141415] p-4">
+          <div className="flex items-center justify-center gap-2 py-1.5 text-xs text-[#85858b] select-none">
             <span className="truncate font-medium">{stage.prev.authorName}</span>
             <span>—</span>
             <span className="max-w-xs truncate">{stage.prev.text}</span>
@@ -637,33 +564,29 @@ function DrawStage({ stage, onSkip }: { stage: StageState; onSkip: () => void })
           <div
             key={`${stage.slotIndex}-${stage.curr.id}-${stage.justLocked ? 'lock' : 'spin'}`}
             className={cx(
-              'relative my-2 rounded-xl border px-4 py-4 text-center transition-colors',
-              stage.justLocked
-                ? 'animate-lock-flash border-amber-400 bg-gradient-to-r from-amber-500/25 via-amber-400/15 to-amber-500/25'
-                : isSuspensePhase
-                  ? 'animate-slot border-rose-400/40 bg-rose-500/10'
-                  : 'animate-slot border-white/15 bg-white/5',
+              'my-2 rounded-lg border px-4 py-4 text-center transition-colors duration-150',
+              stage.justLocked ? 'animate-lock-flash border-white/25 bg-[#232325]' : 'animate-slot border-white/[0.08] bg-[#19191b]',
             )}
           >
             <div className="flex items-center justify-center gap-3">
-              <div className={cx('flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-sm font-bold text-white shadow', avatarGradient(stage.curr.authorName))}>
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#232325] font-mono text-xs font-medium text-[#ededed]">
                 {initials(stage.curr.authorName)}
               </div>
               <div className="min-w-0 text-left">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">{stage.curr.authorName}</span>
+                  <span className="truncate text-xl font-medium sm:text-2xl">{stage.curr.authorName}</span>
                   {stage.justLocked && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-zinc-950">
-                      <Check className="size-3" /> LOCKED
+                    <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#4cc38a]/15 px-2 py-0.5 font-mono text-xs text-[#4cc38a]">
+                      <Check className="size-3.5" strokeWidth={1.5} /> Locked
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 line-clamp-1 max-w-xl text-xs text-zinc-300">{stage.curr.text}</p>
+                <p className="mt-0.5 line-clamp-1 max-w-xl text-xs text-[#a1a1a6]">{stage.curr.text}</p>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-2 py-1.5 text-xs text-zinc-500 opacity-50 select-none">
+          <div className="flex items-center justify-center gap-2 py-1.5 text-xs text-[#85858b] select-none">
             <span className="truncate font-medium">{stage.next.authorName}</span>
             <span>—</span>
             <span className="max-w-xs truncate">{stage.next.text}</span>
@@ -673,10 +596,10 @@ function DrawStage({ stage, onSkip }: { stage: StageState; onSkip: () => void })
 
       <LockedStrip locked={stage.locked} />
 
-      <div className="relative z-10 space-y-3">
-        <Progress value={stage.progressPct} max={100} className="bg-white/10" />
+      <div className="space-y-3">
+        <Progress value={stage.progressPct} max={100} className="bg-[#232325]" />
         <div className="flex justify-center">
-          <Button variant="secondary" size="sm" icon={<SkipForward className="size-4" />} onClick={onSkip}>
+          <Button variant="secondary" size="sm" icon={<SkipForward className="size-4" strokeWidth={1.5} />} onClick={onSkip}>
             Skip animation
           </Button>
         </div>
@@ -686,7 +609,7 @@ function DrawStage({ stage, onSkip }: { stage: StageState; onSkip: () => void })
 }
 
 /* ------------------------------------------------------------------ */
-/* Press-and-Hold / Safety Confirm Modal                              */
+/* Press-and-Hold Safety Confirm Modal                                 */
 /* ------------------------------------------------------------------ */
 
 function ConfirmDrawModal({
@@ -751,40 +674,38 @@ function ConfirmDrawModal({
   };
 
   const modeInfo = DRAW_MODE_OPTIONS.find((m) => m.value === mode) ?? DRAW_MODE_OPTIONS[0];
-  const speedInfo = DRAW_SPEED_OPTIONS.find((s) => s.value === speed) ?? DRAW_SPEED_OPTIONS[1];
+  const speedInfo = DRAW_SPEED_OPTIONS.find((s) => s.value === speed) ?? DRAW_SPEED_OPTIONS[3];
 
   return (
-    <Modal open={open} onClose={onClose} title={isRedraw ? 'Confirm new draw (redraw)' : 'Ready to pick winners?'}>
+    <Modal open={open} onClose={onClose} title={isRedraw ? 'Confirm new draw' : 'Confirm draw'}>
       <div className="space-y-4 text-sm">
         {isRedraw && (
-          <Alert tone="warn" title="Replacing active draw on stage">
-            Your previous draw winners are automatically saved in <b>Winner &amp; Redraw History</b> below so nothing is lost.
+          <Alert tone="warn" title="Replacing current winners on stage">
+            Previous draw winners stay recorded in Winner &amp; redraw history below.
           </Alert>
         )}
 
-        <div className="grid grid-cols-4 gap-2 rounded-xl bg-zinc-100 p-3 text-center dark:bg-zinc-800/70">
+        <div className="grid grid-cols-4 gap-2 rounded-lg bg-[#f4f4f5] p-3 text-center dark:bg-[#232325]">
           <div>
-            <div className="text-[11px] text-zinc-500">Pool</div>
-            <div className="mt-0.5 text-base font-bold tabular-nums">{fmtNum(eligibleCount)}</div>
+            <div className="text-xs text-[#737373] dark:text-[#85858b]">Pool</div>
+            <div className="mt-1 font-mono text-sm font-medium tabular-nums">{fmtNum(eligibleCount)}</div>
           </div>
           <div>
-            <div className="text-[11px] text-zinc-500">Winners</div>
-            <div className="mt-0.5 text-base font-bold tabular-nums">{fmtNum(winnersCount)}</div>
+            <div className="text-xs text-[#737373] dark:text-[#85858b]">Winners</div>
+            <div className="mt-1 font-mono text-sm font-medium tabular-nums">{fmtNum(winnersCount)}</div>
           </div>
           <div>
-            <div className="text-[11px] text-zinc-500">Style</div>
-            <div className="mt-0.5 truncate text-xs font-bold">{modeInfo.label}</div>
+            <div className="text-xs text-[#737373] dark:text-[#85858b]">Style</div>
+            <div className="mt-1 truncate text-xs font-medium">{modeInfo.label}</div>
           </div>
           <div>
-            <div className="text-[11px] text-zinc-500">Speed</div>
-            <div className="mt-0.5 truncate text-xs font-bold">
-              {speedInfo.label} ({speedInfo.hint})
-            </div>
+            <div className="text-xs text-[#737373] dark:text-[#85858b]">Speed</div>
+            <div className="mt-1 truncate font-mono text-xs font-medium tabular-nums">{speedInfo.hint}</div>
           </div>
         </div>
 
-        <p className="text-xs text-zinc-500">
-          Alternates: <b>{alternatesCount}</b> · One prize per person: <b>{onePrizePerPerson ? 'Yes' : 'No'}</b>. To prevent accidental clicks, <b>press &amp; hold</b> the launch button below.
+        <p className="text-xs leading-5 text-[#525252] dark:text-[#a1a1a6]">
+          Alternates: <span className="font-mono tabular-nums">{alternatesCount}</span> · One prize per person: {onePrizePerPerson ? 'Yes' : 'No'}. Hold the button below for 0.8s to start.
         </p>
 
         <button
@@ -799,24 +720,28 @@ function ConfirmDrawModal({
           onKeyUp={(e) => {
             if (e.key === ' ' || e.key === 'Enter') stopHold();
           }}
-          className="relative flex h-12 w-full select-none items-center justify-center overflow-hidden rounded-xl bg-brand-600 font-semibold text-white shadow-md transition-transform active:scale-[0.99]"
+          className="relative flex h-11 w-full select-none items-center justify-center overflow-hidden rounded-lg bg-[#c81e1e] font-medium text-white transition-transform duration-150 active:scale-[0.98] dark:bg-[#ededed] dark:text-[#141415]"
         >
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 bg-amber-400/35 transition-none" style={{ width: `${holdPct}%` }} />
-          <span className="relative z-10 flex items-center gap-2">
-            <Dices className={cx('size-5', holdPct > 0 && 'animate-spin')} />
-            {holdPct > 0 ? `Hold… ${Math.ceil(((100 - holdPct) / 100) * 0.8 * 10) / 10}s` : isRedraw ? `Press & Hold to Redraw (${modeInfo.label})` : `Press & Hold to Start (${modeInfo.label})`}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 origin-left bg-black/20 dark:bg-black/15"
+            style={{ transform: `scaleX(${holdPct / 100})` }}
+          />
+          <span className="relative z-10 flex items-center gap-2 text-sm">
+            <Dices className={cx('size-4', holdPct > 0 && 'animate-spin')} strokeWidth={1.5} />
+            {holdPct > 0 ? `Hold… ${Math.ceil(((100 - holdPct) / 100) * 0.8 * 10) / 10}s` : isRedraw ? `Press & hold to redraw` : `Press & hold to start draw`}
           </span>
         </button>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-          <Checkbox checked={unlocked} onChange={setUnlocked} label={<span className="text-xs text-zinc-500">Or unlock single-click button</span>} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.08] pt-3 dark:border-white/[0.08]">
+          <Checkbox checked={unlocked} onChange={setUnlocked} label={<span className="text-xs text-[#737373] dark:text-[#85858b]">Unlock single-click start</span>} />
           <div className="flex gap-2">
             <Button size="sm" onClick={onClose}>
               Cancel
             </Button>
             {unlocked && (
               <Button size="sm" variant="primary" onClick={onConfirm}>
-                Start draw now
+                Start draw
               </Button>
             )}
           </div>
@@ -827,7 +752,7 @@ function ConfirmDrawModal({
 }
 
 /* ------------------------------------------------------------------ */
-/* Winner & Redraw History Section                                     */
+/* Winner & Redraw History (Scrollable + Filterable)                   */
 /* ------------------------------------------------------------------ */
 
 type HistoryFilter = 'all' | 'draws' | 'rerolls';
@@ -892,17 +817,16 @@ function WinnerHistorySection({
     <Card
       title={
         <span className="flex items-center gap-2">
-          <ClockFading className="size-4 text-brand-600 dark:text-brand-500" /> Winner &amp; redraw history
+          <ClockFading className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} /> Winner &amp; redraw history
         </span>
       }
-      subtitle="Every replaced slot and previous draw in this session (or synced account) is preserved here"
+      subtitle="Replaced slots and earlier draws in this session"
       actions={
         <Button size="sm" variant="ghost" onClick={() => setNewestFirst((v) => !v)}>
           {newestFirst ? 'Newest first' : 'Oldest first'}
         </Button>
       }
     >
-      {/* Filter & Search Toolbar */}
       <div className="mb-4 flex flex-wrap items-center gap-2.5">
         <Segmented<HistoryFilter>
           size="sm"
@@ -910,15 +834,15 @@ function WinnerHistorySection({
           onChange={setTab}
           options={[
             { value: 'all', label: `All (${rerolls.length + pastDraws.length})` },
-            { value: 'draws', label: `Previous Draws (${pastDraws.length})` },
-            { value: 'rerolls', label: `Slot Re-rolls (${rerolls.length})` },
+            { value: 'draws', label: `Draws (${pastDraws.length})` },
+            { value: 'rerolls', label: `Re-rolls (${rerolls.length})` },
           ]}
         />
         <div className="relative min-w-[12rem] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-zinc-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
           <input
-            className={cx(inputCls, 'h-8 py-1 pr-8 pl-8 text-xs')}
-            placeholder="Filter by winner name, comment, or video…"
+            className={cx(inputCls, 'h-8 py-1 pr-8 pl-9 text-xs')}
+            placeholder="Filter history"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -926,26 +850,21 @@ function WinnerHistorySection({
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Clear history search"
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-[#737373] hover:text-[#171717] dark:text-[#85858b] dark:hover:text-[#ededed]"
             >
-              <X className="size-3.5" />
+              <X className="size-3.5" strokeWidth={1.5} />
             </button>
           )}
         </div>
       </div>
 
-      {/* Scrollable History Body */}
       <div className="max-h-96 space-y-5 overflow-y-auto pr-1">
-        {nothingFound && (
-          <p className="py-8 text-center text-xs text-zinc-500">
-            No history entries match {q ? `“${query.trim()}”` : 'this filter'}.
-          </p>
-        )}
+        {nothingFound && <p className="py-8 text-center text-xs text-[#737373] dark:text-[#85858b]">No matching history entries</p>}
 
         {showRerolls && (
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+          <div className="space-y-2">
+            <h3 className="text-xs font-medium text-[#737373] dark:text-[#85858b]">
               Replaced in current draw ({filteredRerolls.length}
               {filteredRerolls.length !== rerolls.length ? ` of ${rerolls.length}` : ''})
             </h3>
@@ -953,26 +872,26 @@ function WinnerHistorySection({
               {filteredRerolls.map(({ r, idx }) => {
                 const fullOld = replacedById.get(r.replaced.entryId) ?? entryById.get(r.replaced.entryId);
                 return (
-                  <li key={idx} className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/20">
+                  <li key={idx} className="rounded-lg border border-black/[0.08] bg-[#fafafa] p-3 text-xs dark:border-white/[0.08] dark:bg-[#141415]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone="amber">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge>
                           Re-roll #{idx + 1} · {r.kind === 'winner' ? `Winner #${r.slot}` : `Alternate #${r.slot}`}
                         </Badge>
-                        <span className="line-through opacity-75">{r.replaced.authorName}</span>
-                        <span className="text-zinc-400">→</span>
-                        <b className="text-zinc-900 dark:text-zinc-100">{r.replacement ? r.replacement.authorName : '(no eligible left)'}</b>
+                        <span className="line-through text-[#737373] dark:text-[#85858b]">{r.replaced.authorName}</span>
+                        <span className="text-[#737373]">→</span>
+                        <span className="font-medium text-[#171717] dark:text-[#ededed]">{r.replacement ? r.replacement.authorName : 'None'}</span>
                       </div>
-                      <div className="flex items-center gap-2 text-zinc-500">
+                      <div className="flex items-center gap-2 font-mono tabular-nums text-[#737373] dark:text-[#85858b]">
                         <span>{fmtDate(r.at)}</span>
                         {r.replaced.commentUrl && (
-                          <a href={r.replaced.commentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-brand-600 hover:underline dark:text-brand-400">
-                            Original <ExternalLink className="size-3" />
+                          <a href={r.replaced.commentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-sans hover:text-[#171717] dark:hover:text-[#ededed]">
+                            Original <ExternalLink className="size-3" strokeWidth={1.5} />
                           </a>
                         )}
                       </div>
                     </div>
-                    {fullOld?.text && <p className="mt-1.5 line-clamp-2 text-zinc-600 dark:text-zinc-400">“{fullOld.text}”</p>}
+                    {fullOld?.text && <p className="mt-1.5 line-clamp-2 text-[#525252] dark:text-[#a1a1a6]">{fullOld.text}</p>}
                   </li>
                 );
               })}
@@ -981,71 +900,71 @@ function WinnerHistorySection({
         )}
 
         {showDraws && (
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+          <div className="space-y-2">
+            <h3 className="text-xs font-medium text-[#737373] dark:text-[#85858b]">
               Previous draws ({filteredDraws.length}
               {filteredDraws.length !== pastDraws.length ? ` of ${pastDraws.length}` : ''})
             </h3>
-            <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+            <ul className="divide-y divide-black/[0.08] rounded-lg border border-black/[0.08] dark:divide-white/[0.08] dark:border-white/[0.08]">
               {filteredDraws.map(({ h, drawNumber }) => {
                 const open = expandedId === h.drawId;
                 return (
                   <li key={h.drawId} className="p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <button type="button" onClick={() => setExpandedId(open ? null : h.drawId)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                        <Badge tone="zinc">Draw #{drawNumber}</Badge>
-                        <span className="font-semibold">{fmtDate(h.timestamp)}</span>
-                        <span className="truncate text-zinc-500">
-                          — Winners: <b className="text-zinc-800 dark:text-zinc-200">{h.winners.map((w) => w.authorName).join(', ') || 'none'}</b>
+                        <Badge>Draw #{drawNumber}</Badge>
+                        <span className="font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">{fmtDate(h.timestamp)}</span>
+                        <span className="truncate text-[#737373] dark:text-[#85858b]">
+                          — <span className="font-medium text-[#171717] dark:text-[#ededed]">{h.winners.map((w) => w.authorName).join(', ') || 'None'}</span>
                         </span>
-                        {open ? <ChevronUp className="ml-auto size-4 shrink-0 text-zinc-400" /> : <ChevronDown className="ml-auto size-4 shrink-0 text-zinc-400" />}
+                        {open ? <ChevronUp className="ml-auto size-4 shrink-0 text-[#737373]" strokeWidth={1.5} /> : <ChevronDown className="ml-auto size-4 shrink-0 text-[#737373]" strokeWidth={1.5} />}
                       </button>
                       <Button
                         size="sm"
                         variant="ghost"
-                        icon={<Download className="size-3.5" />}
+                        icon={<Download className="size-4" strokeWidth={1.5} />}
                         onClick={() => download(`audit-${h.drawId.slice(0, 8)}-${stamp()}.json`, JSON.stringify(h, null, 2), 'application/json')}
                       >
-                        Audit JSON
+                        JSON
                       </Button>
                     </div>
 
                     {open && (
-                      <div className="mt-3 space-y-2 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-500">
-                          <span>Eligible pool: {fmtNum(h.eligiblePoolSize)}</span>
-                          <span>Re-rolls: {h.rerolls.length}</span>
-                          <span className="font-mono">SHA-256: {h.eligibleHash.value.slice(0, 16)}…</span>
+                      <div className="mt-3 space-y-2 rounded-lg bg-[#f4f4f5] p-3 dark:bg-[#232325]">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] tabular-nums text-[#737373] dark:text-[#85858b]">
+                          <span>Pool {fmtNum(h.eligiblePoolSize)}</span>
+                          <span>Re-rolls {h.rerolls.length}</span>
+                          <span>SHA-256 {h.eligibleHash.value.slice(0, 16)}…</span>
                         </div>
                         <div className="space-y-1.5">
                           {h.winners.map((w) => {
                             const full = entryById.get(w.entryId);
                             return (
-                              <div key={w.entryId} className="flex flex-wrap items-start justify-between gap-2 rounded-md bg-white p-2 dark:bg-zinc-900">
+                              <div key={w.entryId} className="flex flex-wrap items-start justify-between gap-2 rounded-[6px] bg-white p-2.5 dark:bg-[#19191b]">
                                 <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <Badge tone="amber">Winner #{w.slot}</Badge>
-                                    <b>{w.authorName}</b>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-mono text-[11px] text-[#c81e1e] dark:text-[#e5484d]">#{String(w.slot).padStart(3, '0')}</span>
+                                    <span className="font-medium text-[#171717] dark:text-[#ededed]">{w.authorName}</span>
                                   </div>
-                                  {full?.text && <p className="mt-1 line-clamp-2 text-zinc-600 dark:text-zinc-400">{full.text}</p>}
+                                  {full?.text && <p className="mt-1 line-clamp-2 text-[#525252] dark:text-[#a1a1a6]">{full.text}</p>}
                                 </div>
                                 {w.commentUrl && (
-                                  <a href={w.commentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-brand-600 hover:underline dark:text-brand-400">
-                                    Open <ExternalLink className="size-3" />
+                                  <a href={w.commentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#525252] hover:text-[#171717] dark:text-[#a1a1a6] dark:hover:text-[#ededed]">
+                                    Open <ExternalLink className="size-3" strokeWidth={1.5} />
                                   </a>
                                 )}
                               </div>
                             );
                           })}
                           {h.alternates.map((a) => (
-                            <div key={a.entryId} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/70 px-2 py-1.5 dark:bg-zinc-900/60">
-                              <div className="flex items-center gap-1.5">
-                                <Badge tone="zinc">Alternate #{a.slot}</Badge>
-                                <span className="font-medium">{a.authorName}</span>
+                            <div key={a.entryId} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] bg-white/70 px-2.5 py-1.5 dark:bg-[#19191b]/70">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-[11px] text-[#737373]">Alt #{a.slot}</span>
+                                <span className="font-medium text-[#171717] dark:text-[#ededed]">{a.authorName}</span>
                               </div>
                               {a.commentUrl && (
-                                <a href={a.commentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-brand-600 hover:underline dark:text-brand-400">
-                                  Open <ExternalLink className="size-3" />
+                                <a href={a.commentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#525252] hover:text-[#171717] dark:text-[#a1a1a6] dark:hover:text-[#ededed]">
+                                  Open <ExternalLink className="size-3" strokeWidth={1.5} />
                                 </a>
                               )}
                             </div>
@@ -1064,7 +983,6 @@ function WinnerHistorySection({
   );
 }
 
-/** Build up to 12 wheel wedges containing the true target winner plus sampled eligible entries. */
 function buildWheelSlices(eligible: Entry[], winner: Entry, slotSeed: number): { slices: Entry[]; winIndex: number } {
   const maxSlices = Math.min(12, Math.max(1, eligible.length));
   if (eligible.length <= maxSlices) {
@@ -1082,7 +1000,6 @@ function buildWheelSlices(eligible: Entry[], winner: Entry, slotSeed: number): {
   return { slices, winIndex };
 }
 
-/** Build 5 contenders for the Finalist Race mode (winner + 4 sampled). */
 function buildContenders(eligible: Entry[], winner: Entry, slotSeed: number): Entry[] {
   const others = eligible.filter((e) => e.id !== winner.id).slice(0, 40);
   const picked: Entry[] = [];
@@ -1093,10 +1010,6 @@ function buildContenders(eligible: Entry[], winner: Entry, slotSeed: number): En
   picked.splice(pos, 0, winner);
   return picked;
 }
-
-/* ------------------------------------------------------------------ */
-/* Main DrawView                                                       */
-/* ------------------------------------------------------------------ */
 
 export function DrawView() {
   const videos = useStore((s) => s.videos);
@@ -1166,7 +1079,7 @@ export function DrawView() {
       const mode = drawMode;
       const speed = drawSpeed;
       const sound = drawSound;
-      const speedSpec = DRAW_SPEED_OPTIONS.find((s) => s.value === speed) ?? DRAW_SPEED_OPTIONS[1];
+      const speedSpec = DRAW_SPEED_OPTIONS.find((s) => s.value === speed) ?? DRAW_SPEED_OPTIONS[3];
 
       const result = await runDraw(eligible, config, {
         filters,
@@ -1261,7 +1174,6 @@ export function DrawView() {
             contenders: rSpec,
           });
           tickInSlot++;
-          // Exponential deceleration for suspense & dramatic modes
           const exp = speed === 'dramatic' || speed === 'suspense' ? 3.0 : 2.1;
           const baseDelay = mode === 'wheel' ? 42 : 34;
           const delay = Math.round((baseDelay + Math.pow(progress, exp) * 185) * speedSpec.mult);
@@ -1282,7 +1194,7 @@ export function DrawView() {
       setDraw(next);
       recordHistory(next.audit);
       if (drawSound) playLock();
-      toast('info', `Re-rolled ${kind} #${slot}. Replaced entry saved in Winner History.`);
+      toast('info', `Re-rolled ${kind} #${slot}`);
     } catch (e) {
       toast('error', (e as Error).message);
     }
@@ -1291,15 +1203,15 @@ export function DrawView() {
   if (!entries.length) {
     return (
       <EmptyState
-        icon={<Trophy className="size-6" />}
-        title="No comments loaded yet"
+        icon={<Trophy className="size-4" strokeWidth={1.5} />}
+        title="No comments loaded"
         action={
           <Button variant="primary" onClick={() => setView('videos')}>
-            Add videos
+            Go to videos
           </Button>
         }
       >
-        Load comments from YouTube, import a file, or try the sample dataset before running a draw.
+        Load comments from YouTube, upload a file, or try the demo dataset before running a draw
       </EmptyState>
     );
   }
@@ -1307,26 +1219,25 @@ export function DrawView() {
   const spinning = stage !== null;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Pick Your Giveaway Winner</h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            100% fair random draw — every qualified entry has an equal chance, with a downloadable fairness proof.
+          <h1 className="text-[28px] leading-[1.15] font-medium text-[#171717] sm:text-[32px] dark:text-[#ededed]">Pick winner</h1>
+          <p className="mt-1 text-sm text-[#525252] dark:text-[#a1a1a6]">
+            Unbiased random draw with a downloadable SHA-256 verification log
           </p>
         </div>
-        <Badge tone={eligible.length ? 'green' : 'red'} className="px-3 py-1 text-xs">
-          {fmtNum(eligible.length)} qualified entries
-        </Badge>
+        <span className="font-mono text-xs tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+          <span className="font-medium text-[#171717] dark:text-[#ededed]">{fmtNum(eligible.length)}</span> eligible entries
+        </span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[21rem_minmax(0,1fr)]">
         <Card title="Draw settings" className="h-fit">
           <div className="space-y-4">
-            {/* 6 Animation Modes */}
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">Draw animation style</span>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Draw animation style">
+              <span className="mb-1.5 block text-xs text-[#525252] dark:text-[#a1a1a6]">Stage style</span>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Stage style">
                 {DRAW_MODE_OPTIONS.map((m) => {
                   const Icon = m.icon;
                   const active = drawMode === m.value;
@@ -1339,30 +1250,31 @@ export function DrawView() {
                       disabled={spinning}
                       onClick={() => setDrawMode(m.value)}
                       className={cx(
-                        'flex flex-col items-start rounded-xl border p-2.5 text-left transition-all',
+                        'flex flex-col items-start rounded-lg border p-2.5 text-left transition-colors duration-150',
                         active
-                          ? 'border-brand-500 bg-brand-50/70 ring-1 ring-brand-500/40 dark:bg-brand-600/15'
-                          : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700',
+                          ? 'border-[#171717] bg-[#f4f4f5] dark:border-[#ededed] dark:bg-[#232325]'
+                          : 'border-black/[0.08] hover:bg-[#f4f4f5]/50 dark:border-white/[0.08] dark:hover:bg-[#232325]/50',
                       )}
                     >
-                      <span className="flex items-center gap-1.5 text-xs font-semibold">
-                        <Icon className={cx('size-3.5', active ? 'text-brand-600 dark:text-brand-400' : 'text-zinc-500')} />
+                      <span className="flex items-center gap-2 text-xs font-medium text-[#171717] dark:text-[#ededed]">
+                        <Icon className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
                         {m.label}
                       </span>
-                      <span className="mt-0.5 line-clamp-1 text-[10px] text-zinc-500 dark:text-zinc-400">{m.desc}</span>
+                      <span className="mt-0.5 line-clamp-1 text-[11px] text-[#737373] dark:text-[#85858b]">{m.desc}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Speed & Suspense Control */}
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  <Gauge className="size-3.5" /> Speed &amp; suspense
+                <span className="flex items-center gap-1.5 text-xs text-[#525252] dark:text-[#a1a1a6]">
+                  <Gauge className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} /> Speed
                 </span>
-                <span className="text-[11px] font-medium text-zinc-500">{DRAW_SPEED_OPTIONS.find((s) => s.value === drawSpeed)?.hint}</span>
+                <span className="font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
+                  {DRAW_SPEED_OPTIONS.find((s) => s.value === drawSpeed)?.hint}
+                </span>
               </div>
               <Segmented<DrawSpeed>
                 size="sm"
@@ -1372,21 +1284,20 @@ export function DrawView() {
               />
             </div>
 
-            {/* Sound Effects Toggle */}
             <Toggle
               checked={drawSound}
               onChange={setDrawSound}
               disabled={spinning}
               label={
-                <span className="inline-flex items-center gap-1.5">
-                  {drawSound ? <Volume2 className="size-3.5 text-brand-500" /> : <VolumeX className="size-3.5 text-zinc-400" />}
-                  Stage sound effects
+                <span className="inline-flex items-center gap-2">
+                  {drawSound ? <Volume2 className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} /> : <VolumeX className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />}
+                  Sound effects
                 </span>
               }
-              description="Tick, lock-in chime, and fanfare (synth audio)."
+              description="Mechanical ticks, lock chime, and reveal chord"
             />
 
-            <div className="grid grid-cols-2 gap-3 border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
+            <div className="grid grid-cols-2 gap-3 border-t border-black/[0.08] pt-3 dark:border-white/[0.08]">
               <Field label="Winners">
                 <NumberInput value={config.winners} min={1} max={100} onChange={(winners) => setConfig({ winners })} />
               </Field>
@@ -1399,13 +1310,13 @@ export function DrawView() {
               checked={config.onePrizePerPerson}
               onChange={(onePrizePerPerson) => setConfig({ onePrizePerPerson })}
               label="One prize per person"
-              description="Once an author wins, their other comments are removed."
+              description="Removes an author's other comments once drawn"
             />
 
             {eligible.length === 0 ? (
-              <Alert tone="warn">No entries match your current filters. Adjust filters on the previous step.</Alert>
+              <Alert tone="warn">No entries match your rules. Adjust rules on the previous step.</Alert>
             ) : config.winners + config.alternates > maxPickable ? (
-              <Alert tone="info">Only {fmtNum(maxPickable)} unique picks available — will fill as many slots as possible.</Alert>
+              <Alert tone="info">Only {fmtNum(maxPickable)} unique picks available</Alert>
             ) : null}
 
             <Button
@@ -1413,43 +1324,43 @@ export function DrawView() {
               size="lg"
               className="w-full"
               disabled={!eligible.length || spinning}
-              icon={<Lock className="size-4" />}
+              icon={<Lock className="size-4" strokeWidth={1.5} />}
               onClick={() => setConfirmModal(true)}
             >
-              {draw ? 'Prepare new draw…' : 'Prepare draw…'}
+              {draw ? 'Prepare new draw' : 'Prepare draw'}
             </Button>
-            <p className="text-center text-[11px] text-zinc-500">Protected against accidental clicks — asks confirmation before spinning.</p>
+            <p className="text-center text-xs text-[#737373] dark:text-[#85858b]">Opens hold-to-start confirmation</p>
           </div>
         </Card>
 
-        <div className="space-y-5">
+        <div className="space-y-6">
           {stage && <DrawStage stage={stage} onSkip={() => pendingRef.current && finishReveal(pendingRef.current)} />}
 
           {!spinning && !draw && (
             <EmptyState
-              icon={<Dices className="size-6" />}
-              title="Stage armed & waiting"
+              icon={<Dices className="size-4" strokeWidth={1.5} />}
+              title="Stage ready"
               action={
-                <Button variant="primary" disabled={!eligible.length} icon={<Dices className="size-4" />} onClick={() => setConfirmModal(true)}>
-                  Prepare draw ({fmtNum(eligible.length)} eligible)
+                <Button variant="primary" disabled={!eligible.length} icon={<Dices className="size-4" strokeWidth={1.5} />} onClick={() => setConfirmModal(true)}>
+                  Prepare draw ({fmtNum(eligible.length)})
                 </Button>
               }
             >
-              Mode: <b>{DRAW_MODE_OPTIONS.find((m) => m.value === drawMode)?.label}</b> · Speed: <b>{DRAW_SPEED_OPTIONS.find((s) => s.value === drawSpeed)?.label}</b>. Nothing starts until you confirm.
+              {DRAW_MODE_OPTIONS.find((m) => m.value === drawMode)?.label} · {DRAW_SPEED_OPTIONS.find((s) => s.value === drawSpeed)?.label} speed
             </EmptyState>
           )}
 
           {!spinning && draw && (
-            <div className="relative space-y-5">
+            <div className="relative space-y-6">
               {showConfetti && <ConfettiBurst />}
 
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold tracking-tight">🎉 Winners ({draw.winners.length})</h2>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-zinc-500">{fmtNum(remaining)} left for re-rolls</span>
-                    <Button size="sm" variant="secondary" icon={<Download className="size-3.5" />} onClick={() => setView('export')}>
-                      Save / Export →
+                  <h2 className="text-[16px] font-medium text-[#171717] dark:text-[#ededed]">Winners ({draw.winners.length})</h2>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">{fmtNum(remaining)} left for re-rolls</span>
+                    <Button size="sm" variant="secondary" icon={<Download className="size-4" strokeWidth={1.5} />} onClick={() => setView('export')}>
+                      Export
                     </Button>
                   </div>
                 </div>
@@ -1461,10 +1372,10 @@ export function DrawView() {
                     kind="winner"
                     canReroll={remaining > 0}
                     eligible={eligible}
-                    delayMs={i * 90}
+                    delayMs={Math.min(i, 5) * 50}
                     onCopyAnnouncement={() => {
-                      const msg = `🎉 Congratulations ${w.authorName}! You won Winner #${i + 1} in our giveaway!\nWinning comment: "${w.text.slice(0, 180)}"`;
-                      navigator.clipboard?.writeText(msg).then(() => toast('success', 'Copied winner announcement! Ready to paste on YouTube.'));
+                      const msg = `Congratulations ${w.authorName} — Winner #${i + 1} in our giveaway.\nComment: "${w.text.slice(0, 180)}"`;
+                      navigator.clipboard?.writeText(msg).then(() => toast('success', 'Copied winner announcement'));
                     }}
                     onReroll={() => onReroll('winner', i + 1)}
                   />
@@ -1473,7 +1384,7 @@ export function DrawView() {
 
               {draw.alternates.length > 0 && (
                 <div className="space-y-3">
-                  <h2 className="text-base font-semibold text-zinc-600 dark:text-zinc-400">Backup alternates ({draw.alternates.length})</h2>
+                  <h2 className="text-[15px] font-medium text-[#525252] dark:text-[#a1a1a6]">Alternates ({draw.alternates.length})</h2>
                   {draw.alternates.map((a, i) => (
                     <WinnerCard
                       key={`${a.id}-${i}`}
@@ -1482,7 +1393,7 @@ export function DrawView() {
                       kind="alternate"
                       canReroll={remaining > 0}
                       eligible={eligible}
-                      delayMs={(draw.winners.length + i) * 80}
+                      delayMs={Math.min(i, 5) * 50}
                       onReroll={() => onReroll('alternate', i + 1)}
                     />
                   ))}
@@ -1492,53 +1403,61 @@ export function DrawView() {
               <Card
                 title={
                   <span className="flex items-center gap-2">
-                    <ShieldCheck className="size-4 text-emerald-500" /> Verifiable audit log
+                    <ShieldCheck className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} /> Audit log
                   </span>
                 }
-                subtitle={`Draw ID: ${draw.audit.drawId}`}
+                subtitle={`Draw ID ${draw.audit.drawId}`}
                 actions={
                   <>
                     <Button
                       size="sm"
                       variant="ghost"
-                      icon={<Copy className="size-3.5" />}
-                      onClick={() => navigator.clipboard?.writeText(draw.audit.eligibleHash.value).then(() => toast('success', 'Copied SHA-256 hash.'))}
+                      icon={<Copy className="size-4" strokeWidth={1.5} />}
+                      onClick={() => navigator.clipboard?.writeText(draw.audit.eligibleHash.value).then(() => toast('success', 'Copied SHA-256 hash'))}
                     >
                       Copy hash
                     </Button>
                     <Button
                       size="sm"
                       variant="secondary"
-                      icon={<Download className="size-3.5" />}
+                      icon={<Download className="size-4" strokeWidth={1.5} />}
                       onClick={() => download(`audit-${draw.audit.drawId.slice(0, 8)}-${stamp()}.json`, JSON.stringify(draw.audit, null, 2), 'application/json')}
                     >
-                      Export JSON
+                      Download JSON
                     </Button>
                   </>
                 }
               >
                 <dl className="grid gap-3 text-xs sm:grid-cols-3">
                   <div>
-                    <dt className="text-zinc-500">Timestamp</dt>
-                    <dd className="mt-0.5 font-medium">{fmtDate(draw.audit.timestamp)}</dd>
+                    <dt className="text-[#737373] dark:text-[#85858b]">Timestamp</dt>
+                    <dd className="mt-0.5 font-mono tabular-nums text-[#171717] dark:text-[#ededed]">{fmtDate(draw.audit.timestamp)}</dd>
                   </div>
                   <div>
-                    <dt className="text-zinc-500">Eligible pool</dt>
-                    <dd className="mt-0.5 font-medium">{fmtNum(draw.audit.eligiblePoolSize)} entries</dd>
+                    <dt className="text-[#737373] dark:text-[#85858b]">Eligible pool</dt>
+                    <dd className="mt-0.5 font-mono tabular-nums text-[#171717] dark:text-[#ededed]">{fmtNum(draw.audit.eligiblePoolSize)}</dd>
                   </div>
                   <div>
-                    <dt className="text-zinc-500">Re-rolls</dt>
-                    <dd className="mt-0.5 font-medium">{draw.audit.rerolls.length}</dd>
+                    <dt className="text-[#737373] dark:text-[#85858b]">Re-rolls</dt>
+                    <dd className="mt-0.5 font-mono tabular-nums text-[#171717] dark:text-[#ededed]">{draw.audit.rerolls.length}</dd>
                   </div>
                 </dl>
-                <div className="mt-3 rounded-lg bg-zinc-100 p-2.5 font-mono text-[11px] break-all dark:bg-zinc-800">
-                  <span className="text-zinc-500">SHA-256: </span>
+                <div className="mt-3 rounded-lg bg-[#f4f4f5] p-2.5 font-mono text-xs break-all text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
+                  <span className="text-[#737373] dark:text-[#85858b]">sha256: </span>
                   {draw.audit.eligibleHash.value}
                 </div>
-                <button className="mt-3 text-xs font-medium text-brand-600 hover:underline dark:text-brand-500" onClick={() => setShowAudit((s) => !s)}>
-                  {showAudit ? 'Hide raw JSON' : 'Show raw JSON (no API key inside)'}
+                <button
+                  type="button"
+                  className="mt-3 text-xs font-medium text-[#525252] underline decoration-black/25 underline-offset-2 hover:text-[#171717] dark:text-[#a1a1a6] dark:decoration-white/25 dark:hover:text-[#ededed]"
+                  onClick={() => setShowAudit((s) => !s)}
+                >
+                  {showAudit ? 'Hide raw JSON' : 'Show raw JSON'}
                 </button>
-                {showAudit && <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-zinc-100 p-3 text-[11px] dark:bg-zinc-950">{JSON.stringify(draw.audit, null, 2)}</pre>}
+                {showAudit && (
+                  <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-[#f4f4f5] p-3 font-mono text-xs text-[#171717] dark:bg-[#0f0f10] dark:text-[#ededed]">
+                    {JSON.stringify(draw.audit, null, 2)}
+                  </pre>
+                )}
               </Card>
             </div>
           )}

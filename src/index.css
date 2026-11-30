@@ -3,124 +3,132 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --color-brand-50: #fff1f2;
-  --color-brand-100: #ffe4e6;
-  --color-brand-500: #f43f5e;
-  --color-brand-600: #e11d48;
-  --color-brand-700: #be123c;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --color-brand-50: #fef2f2;
+  --color-brand-100: #fee2e2;
+  --color-brand-500: #e5484d;
+  --color-brand-600: #c81e1e;
+  --color-brand-700: #991b1b;
 }
 
 :root {
   color-scheme: light;
+  --bg-deep: #f4f4f5;
+  --bg-page: #fafafa;
+  --bg-card: #ffffff;
+  --bg-raised: #f4f4f5;
+  --hairline: rgba(23, 23, 23, 0.08);
+  --hairline-strong: rgba(23, 23, 23, 0.16);
+  --text-primary: #171717;
+  --text-secondary: #525252;
+  --text-muted: #737373;
+  --accent: #c81e1e;
+  --positive: #16a34a;
+  --negative: #dc2626;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 :root.dark {
   color-scheme: dark;
+  --bg-deep: #0f0f10;
+  --bg-page: #141415;
+  --bg-card: #19191b;
+  --bg-raised: #232325;
+  --hairline: rgba(237, 237, 237, 0.08);
+  --hairline-strong: rgba(237, 237, 237, 0.16);
+  --text-primary: #ededed;
+  --text-secondary: #a1a1a6;
+  --text-muted: #85858b;
+  --accent: #e5484d;
+  --positive: #4cc38a;
+  --negative: #e5484d;
 }
 
 @layer base {
   body {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    background-color: #fafafa;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(225, 29, 72, 0.06), transparent),
-      radial-gradient(ellipse 60% 40% at 90% 10%, rgba(245, 158, 11, 0.04), transparent);
-    background-attachment: fixed;
-  }
-  .dark body {
-    background-color: #09090b;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(244, 63, 94, 0.11), transparent),
-      radial-gradient(ellipse 60% 40% at 90% 10%, rgba(245, 158, 11, 0.06), transparent);
+    background-color: var(--bg-page);
+    color: var(--text-primary);
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-brand-500);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 }
 
 mark.hl {
-  background: color-mix(in srgb, #facc15 45%, transparent);
+  background: color-mix(in srgb, #facc15 38%, transparent);
   color: inherit;
   border-radius: 4px;
-  padding: 0 3px;
+  padding: 0 2px;
 }
 
-@keyframes pop-in {
-  0% { transform: perspective(700px) scale(0.9) rotateX(22deg); opacity: 0; }
-  65% { transform: perspective(700px) scale(1.02) rotateX(-2deg); opacity: 1; }
-  100% { transform: perspective(700px) scale(1) rotateX(0deg); }
+/* Signature detail: perforated raffle ticket divider */
+.ticket-perf {
+  border-right: 1px dashed var(--hairline-strong);
 }
-.animate-pop-in { animation: pop-in 0.5s cubic-bezier(.2,.9,.3,1.2) both; }
+
+/* Unified easing curve: cubic-bezier(0.22, 1, 0.36, 1) */
+@keyframes enter-rise {
+  0% { transform: translateY(8px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.animate-pop-in { animation: enter-rise 0.36s var(--ease-out) both; }
 
 @keyframes slot-blur {
-  0% { transform: translateY(-35%) scale(0.98); opacity: 0.25; filter: blur(2px); }
-  100% { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); }
+  0% { transform: translateY(-28%); opacity: 0.3; }
+  100% { transform: translateY(0); opacity: 1; }
 }
-.animate-slot { animation: slot-blur 0.075s cubic-bezier(.15,.85,.35,1) both; }
+.animate-slot { animation: slot-blur 0.08s var(--ease-out) both; }
 
 @keyframes lock-flash {
-  0% { transform: scale(0.94); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
-  50% { transform: scale(1.03); box-shadow: 0 0 28px 6px rgba(245, 158, 11, 0.4); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  0% { transform: scale(0.97); opacity: 0.75; }
+  100% { transform: scale(1); opacity: 1; }
 }
-.animate-lock-flash { animation: lock-flash 0.55s ease-out both; }
-
-@keyframes stage-pulse {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.06); }
-}
-.animate-stage-pulse { animation: stage-pulse 2.4s ease-in-out infinite; }
-
-@keyframes shimmer-sweep {
-  0% { transform: translateX(-120%) skewX(-18deg); }
-  100% { transform: translateX(220%) skewX(-18deg); }
-}
-.animate-shimmer { animation: shimmer-sweep 2.6s ease-in-out infinite; }
+.animate-lock-flash { animation: lock-flash 0.28s var(--ease-out) both; }
 
 @keyframes confetti-fall {
-  0% { transform: translate3d(0, -24px, 0) rotate(0deg) scale(1); opacity: 1; }
+  0% { transform: translate3d(0, -20px, 0) rotate(0deg); opacity: 1; }
   75% { opacity: 1; }
-  100% { transform: translate3d(var(--confetti-x, 20px), 320px, 0) rotate(var(--confetti-rot, 620deg)) scale(0.75); opacity: 0; }
+  100% { transform: translate3d(var(--confetti-x, 20px), 280px, 0) rotate(var(--confetti-rot, 540deg)); opacity: 0; }
 }
-.confetti { animation: confetti-fall var(--confetti-dur, 1.9s) cubic-bezier(.18,.68,.42,1) forwards; }
+.confetti { animation: confetti-fall var(--confetti-dur, 1.8s) var(--ease-out) forwards; }
 
 @keyframes card-shuffle {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-6px) rotate(1.5deg); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
-.animate-card-shuffle { animation: card-shuffle 0.32s ease-in-out infinite; }
+.animate-card-shuffle { animation: card-shuffle 0.32s var(--ease-out) infinite; }
 
 @keyframes card-flip-reveal {
-  0% { transform: perspective(900px) rotateY(180deg) scale(0.92); opacity: 0.4; }
-  65% { transform: perspective(900px) rotateY(-6deg) scale(1.03); opacity: 1; }
-  100% { transform: perspective(900px) rotateY(0deg) scale(1); opacity: 1; }
+  0% { transform: perspective(900px) rotateY(90deg); opacity: 0; }
+  100% { transform: perspective(900px) rotateY(0deg); opacity: 1; }
 }
-.animate-card-reveal { animation: card-flip-reveal 0.55s cubic-bezier(.2,.9,.3,1.15) both; }
+.animate-card-reveal { animation: card-flip-reveal 0.42s var(--ease-out) both; }
 
 @keyframes gacha-bounce {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-14px) rotate(12deg); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
 }
-.animate-gacha-bounce { animation: gacha-bounce 0.45s ease-in-out infinite; }
+.animate-gacha-bounce { animation: gacha-bounce 0.42s var(--ease-out) infinite; }
 
 @keyframes capsule-drop {
-  0% { transform: translateY(-55px) scale(0.7); opacity: 0; }
-  65% { transform: translateY(6px) scale(1.06); opacity: 1; }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
+  0% { transform: translateY(-24px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
 }
-.animate-capsule-drop { animation: capsule-drop 0.5s cubic-bezier(.22,1,.36,1) both; }
+.animate-capsule-drop { animation: capsule-drop 0.38s var(--ease-out) both; }
 
 @keyframes shockwave {
-  0% { transform: scale(0.4); opacity: 0.9; }
-  100% { transform: scale(2.4); opacity: 0; }
+  0% { transform: scale(0.8); opacity: 0.7; }
+  100% { transform: scale(1.6); opacity: 0; }
 }
-.animate-shockwave { animation: shockwave 0.75s ease-out forwards; }
+.animate-shockwave { animation: shockwave 0.5s var(--ease-out) forwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-pop-in, .animate-slot, .animate-lock-flash, .animate-stage-pulse, .animate-shimmer, .animate-card-shuffle, .animate-card-reveal, .animate-gacha-bounce, .animate-capsule-drop, .animate-shockwave, .confetti { animation: none !important; }
+  .animate-pop-in, .animate-slot, .animate-lock-flash, .animate-card-shuffle, .animate-card-reveal, .animate-gacha-bounce, .animate-capsule-drop, .animate-shockwave, .confetti { animation: none !important; }
 }

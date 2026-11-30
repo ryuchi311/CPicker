@@ -34,7 +34,7 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
     setError(null);
     try {
       const t = await readImportFile(file);
-      if (!t.rows.length) throw new Error('No rows found in the file.');
+      if (!t.rows.length) throw new Error('No rows found in file');
       setTable(t);
       setFileName(file.name);
       setMapping(guessMapping(t.headers));
@@ -52,11 +52,11 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
     if (!table) return;
     const { entries, videos, skipped } = rowsToEntries(table, mapping, defaultVideo.trim() || 'imported');
     if (!entries.length) {
-      setError('No usable rows — map at least the comment text column.');
+      setError('No usable rows — map at least the comment text column');
       return;
     }
     importData(videos, entries, mode === 'replace');
-    toast('success', `Imported ${fmtNum(entries.length)} entries${skipped ? ` (${skipped} empty rows skipped)` : ''}.`);
+    toast('success', `Imported ${fmtNum(entries.length)} entries${skipped ? ` (${skipped} empty skipped)` : ''}`);
     reset();
     onClose();
     setView('analyze');
@@ -84,28 +84,28 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
     >
       {!table ? (
         <div className="space-y-4">
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-300 px-6 py-12 text-center hover:border-brand-500 dark:border-zinc-700">
-            <Upload className="size-6 text-zinc-400" />
-            <span className="font-medium">{loading ? 'Reading…' : 'Choose a .csv or .json file'}</span>
-            <span className="text-xs text-zinc-500">Processed locally in your browser — nothing is uploaded.</span>
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/[0.16] bg-[#fafafa] px-6 py-12 text-center transition-colors duration-150 hover:border-[#171717] dark:border-white/[0.16] dark:bg-[#141415] dark:hover:border-[#ededed]">
+            <Upload className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+            <span className="text-sm font-medium text-[#171717] dark:text-[#ededed]">{loading ? 'Reading…' : 'Select a .csv or .json file'}</span>
+            <span className="text-xs text-[#737373] dark:text-[#85858b]">Processed locally in your browser</span>
             <input type="file" accept=".csv,.json,.tsv,.txt,text/csv,application/json" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
           </label>
           {error && <Alert tone="error">{error}</Alert>}
-          <p className="text-xs text-zinc-500">
-            CSV: first row must be headers (comma, semicolon or tab separated). JSON: an array of objects, or an object with an <code>entries</code>/<code>comments</code> array. Files exported by this app
-            can be re-imported.
+          <p className="text-xs leading-5 text-[#737373] dark:text-[#85858b]">
+            CSV requires a header row (comma, semicolon, or tab separated). JSON accepts an array of objects or an object containing an <code className="font-mono">entries</code> or <code className="font-mono">comments</code> array.
           </p>
         </div>
       ) : (
         <div className="space-y-5">
-          <p className="text-sm">
-            <b>{fileName}</b> — {fmtNum(table.rows.length)} rows, {table.headers.length} columns. Map your columns to the entry fields:
+          <p className="text-sm text-[#525252] dark:text-[#a1a1a6]">
+            <span className="font-medium text-[#171717] dark:text-[#ededed]">{fileName}</span> — <span className="font-mono tabular-nums">{fmtNum(table.rows.length)}</span> rows,{' '}
+            <span className="font-mono tabular-nums">{table.headers.length}</span> columns
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ENTRY_FIELDS.map((f) => (
               <Field key={f} label={`${COLUMN_LABELS[f]}${REQUIRED.includes(f) ? ' *' : ''}`}>
                 <select className={inputCls} value={mapping[f] ?? ''} onChange={(e) => setMapping((m) => ({ ...m, [f]: e.target.value || undefined }))}>
-                  <option value="">— not mapped —</option>
+                  <option value="">Not mapped</option>
                   {table.headers.map((h) => (
                     <option key={h} value={h}>
                       {h}
@@ -117,7 +117,7 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {!mapping.videoId && (
-              <Field label="Video ID for all rows" hint="Used because no video ID column is mapped.">
+              <Field label="Default video ID" hint="Used when no video ID column is mapped">
                 <input className={inputCls} value={defaultVideo} onChange={(e) => setDefaultVideo(e.target.value)} />
               </Field>
             )}
@@ -134,27 +134,27 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
           </div>
           {preview && preview.entries.length > 0 && (
             <div>
-              <div className="mb-1 text-xs font-medium text-zinc-500 uppercase">Preview</div>
-              <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+              <div className="mb-1.5 text-xs font-medium text-[#737373] dark:text-[#85858b]">Preview</div>
+              <div className="overflow-x-auto rounded-lg border border-black/[0.08] dark:border-white/[0.08]">
                 <table className="w-full text-xs">
-                  <thead className="bg-zinc-50 dark:bg-zinc-800/50">
+                  <thead className="bg-[#f4f4f5] text-[#737373] dark:bg-[#232325] dark:text-[#85858b]">
                     <tr>
                       {['authorName', 'text', 'publishedAt', 'likeCount', 'type', 'videoId'].map((c) => (
-                        <th key={c} className="px-2 py-1.5 text-left font-medium">
+                        <th key={c} className="px-2.5 py-2 text-left font-normal">
                           {COLUMN_LABELS[c as keyof Entry]}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                     {preview.entries.map((e) => (
-                      <tr key={e.id} className="border-t border-zinc-200 dark:border-zinc-800">
-                        <td className="px-2 py-1.5">{e.authorName}</td>
-                        <td className="max-w-xs truncate px-2 py-1.5">{e.text}</td>
-                        <td className="px-2 py-1.5">{e.publishedAt || '—'}</td>
-                        <td className="px-2 py-1.5">{e.likeCount}</td>
-                        <td className="px-2 py-1.5">{e.type}</td>
-                        <td className="px-2 py-1.5">{e.videoId}</td>
+                      <tr key={e.id}>
+                        <td className="px-2.5 py-2 font-medium">{e.authorName}</td>
+                        <td className="max-w-xs truncate px-2.5 py-2">{e.text}</td>
+                        <td className="px-2.5 py-2 font-mono tabular-nums">{e.publishedAt || '—'}</td>
+                        <td className="px-2.5 py-2 font-mono tabular-nums">{e.likeCount}</td>
+                        <td className="px-2.5 py-2">{e.type}</td>
+                        <td className="px-2.5 py-2 font-mono">{e.videoId}</td>
                       </tr>
                     ))}
                   </tbody>

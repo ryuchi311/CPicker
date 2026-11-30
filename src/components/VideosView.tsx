@@ -5,14 +5,11 @@ import {
   CircleCheck,
   CircleExclamationPoint,
   Database,
-  Film,
   Funnel,
   LoaderCircle,
-  MessageSquare,
   Play,
   Plus,
   Settings,
-  Smartphone,
   Square,
   Trophy,
   Upload,
@@ -33,76 +30,85 @@ function VideoCard({ v }: { v: VideoInfo }) {
   const count = useStore((s) => s.entries.reduce((n, e) => (e.videoId === v.id ? n + 1 : n), 0));
   const removeVideo = useStore((s) => s.removeVideo);
   const fetching = useStore((s) => s.fetching);
+
   return (
-    <article className="group flex gap-3.5 rounded-2xl border border-zinc-200/80 bg-white/90 p-3.5 shadow-2xs transition-all hover:border-zinc-300 dark:border-zinc-800/80 dark:bg-zinc-900/80 dark:hover:border-zinc-700">
+    <article className="flex gap-4 rounded-xl border border-black/[0.08] bg-white p-4 transition-colors duration-150 hover:border-black/[0.16] dark:border-white/[0.08] dark:bg-[#19191b] dark:hover:border-white/[0.16]">
       <a
         href={v.source === 'youtube' ? videoUrl(v) : undefined}
         target="_blank"
         rel="noopener noreferrer"
-        className="relative block w-32 shrink-0 overflow-hidden rounded-xl bg-zinc-200 sm:w-40 dark:bg-zinc-800"
+        className="relative block w-32 shrink-0 overflow-hidden rounded-lg bg-[#f4f4f5] sm:w-40 dark:bg-[#232325]"
       >
         {v.thumbnail ? (
-          <img src={v.thumbnail} alt="" className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+          <img src={v.thumbnail} alt="" className="aspect-video w-full object-cover" loading="lazy" />
         ) : (
-          <div className="flex aspect-video items-center justify-center text-zinc-400">
-            <Video className="size-6" />
+          <div className="flex aspect-video items-center justify-center text-[#737373] dark:text-[#85858b]">
+            <Video className="size-4" strokeWidth={1.5} />
           </div>
         )}
-        {v.durationSec != null && <span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">{fmtDuration(v.durationSec)}</span>}
+        {v.durationSec != null && (
+          <span className="absolute right-1.5 bottom-1.5 rounded-[4px] bg-black/80 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-white">
+            {fmtDuration(v.durationSec)}
+          </span>
+        )}
       </a>
+
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
-          <h3 className="line-clamp-2 flex-1 text-sm font-semibold tracking-tight" title={v.title}>
+          <h3 className="line-clamp-2 flex-1 text-sm font-medium text-[#171717] dark:text-[#ededed]" title={v.title}>
             {v.title}
           </h3>
           <button
+            type="button"
             onClick={() => removeVideo(v.id)}
             disabled={fetching}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 disabled:opacity-40 dark:hover:bg-zinc-800"
+            className="rounded-[6px] p-1 text-[#737373] transition-colors duration-150 hover:bg-[#f4f4f5] hover:text-[#171717] disabled:opacity-40 dark:text-[#85858b] dark:hover:bg-[#232325] dark:hover:text-[#ededed]"
             aria-label={`Remove ${v.title}`}
             title="Remove video"
           >
-            <X className="size-4" />
+            <X className="size-4" strokeWidth={1.5} />
           </button>
         </div>
-        <p className="mt-0.5 truncate text-xs text-zinc-500">{v.channelTitle}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {v.isShort ? (
-            <Badge tone="violet">
-              <Smartphone className="size-3" /> Short
-            </Badge>
-          ) : (
-            <Badge tone="blue">
-              <Film className="size-3" /> Video
-            </Badge>
-          )}
-          {v.source !== 'youtube' && <Badge tone="amber">{v.source === 'sample' ? 'Demo' : 'Imported'}</Badge>}
-          <Badge>
-            <MessageSquare className="size-3" /> {v.commentCount == null ? 'Comments hidden' : `${fmtCompact(v.commentCount)}`}
-          </Badge>
-          {v.publishedAt && <span className="text-[11px] text-zinc-500">{fmtDate(v.publishedAt, false)}</span>}
+
+        <p className="mt-0.5 truncate text-xs text-[#737373] dark:text-[#85858b]">{v.channelTitle}</p>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
+          <Badge>{v.isShort ? 'Short' : 'Video'}</Badge>
+          {v.source !== 'youtube' && <Badge>{v.source === 'sample' ? 'Demo' : 'Imported'}</Badge>}
+          <span>{v.commentCount == null ? 'Comments hidden' : `${fmtCompact(v.commentCount)} comments`}</span>
+          {v.publishedAt && <span>· {fmtDate(v.publishedAt, false)}</span>}
         </div>
-        <div className="mt-2.5 text-xs font-medium">
+
+        <div className="mt-3 text-xs">
           {status?.state === 'loading' && (
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
-                <LoaderCircle className="size-3.5 animate-spin text-brand-500" /> Loading… {fmtNum(status.fetched)} / {fmtNum(status.target)}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 font-mono tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+                <LoaderCircle className="size-4 animate-spin" strokeWidth={1.5} />
+                <span>
+                  {fmtNum(status.fetched)} / {fmtNum(status.target)}
+                </span>
               </div>
               <Progress value={status.fetched} max={status.target || 1} />
             </div>
           )}
           {status?.state === 'done' && (
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-              <CircleCheck className="size-3.5" /> {fmtNum(count)} comments loaded{status.truncated && ' (cap reached)'}
+            <span className="inline-flex items-center gap-1.5 text-[#16a34a] dark:text-[#4cc38a]">
+              <CircleCheck className="size-4" strokeWidth={1.5} />
+              <span className="tabular-nums">
+                {fmtNum(count)} loaded{status.truncated ? ' (cap reached)' : ''}
+              </span>
             </span>
           )}
-          {status?.state === 'cancelled' && <span className="text-amber-600 dark:text-amber-400">Stopped — kept {fmtNum(count)} comments</span>}
+          {status?.state === 'cancelled' && (
+            <span className="tabular-nums text-amber-700 dark:text-amber-300">Stopped — {fmtNum(count)} kept</span>
+          )}
           {status?.state === 'error' && (
-            <span className="flex items-start gap-1 text-red-600 dark:text-red-400">
-              <CircleExclamationPoint className="mt-0.5 size-3.5 shrink-0" /> {status.message}
+            <span className="inline-flex items-start gap-1.5 text-[#dc2626] dark:text-[#e5484d]">
+              <CircleExclamationPoint className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+              <span>{status.message}</span>
             </span>
           )}
-          {status?.state === 'idle' && <span className="text-amber-600 dark:text-amber-400">Ready — click “Load Comments” →</span>}
+          {status?.state === 'idle' && <span className="text-[#737373] dark:text-[#85858b]">Ready to load comments</span>}
         </div>
       </div>
     </article>
@@ -159,39 +165,36 @@ export function VideosView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Add YouTube Videos or Shorts</h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Paste one or more YouTube links, preview them, and load comments.</p>
+          <h1 className="text-[28px] leading-[1.15] font-medium text-[#171717] sm:text-[32px] dark:text-[#ededed]">Videos &amp; Shorts</h1>
+          <p className="mt-1 text-sm text-[#525252] dark:text-[#a1a1a6]">Paste one or more YouTube links, preview them, and load comments</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button icon={<Upload className="size-4" />} onClick={() => setImportOpen(true)}>
-            Upload CSV / JSON
+          <Button icon={<Upload className="size-4" strokeWidth={1.5} />} onClick={() => setImportOpen(true)}>
+            Upload CSV or JSON
           </Button>
-          <Button icon={<Database className="size-4" />} onClick={loadSample}>
-            Use Demo Comments
+          <Button icon={<Database className="size-4" strokeWidth={1.5} />} onClick={loadSample}>
+            Load demo dataset
           </Button>
         </div>
       </div>
 
-      {/* Next-Step Action Banner */}
       {entries.length > 0 && !fetching && !needsFetch && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4 sm:px-5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-black/[0.08] bg-white p-4 sm:px-5 dark:border-white/[0.08] dark:bg-[#19191b]">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-2xs">
-              <CircleCheck className="size-5" />
-            </div>
+            <span className="size-2 rounded-full bg-[#16a34a] dark:bg-[#4cc38a]" />
             <div>
-              <div className="text-sm font-bold">{fmtNum(entries.length)} comments loaded &amp; ready</div>
-              <div className="text-xs text-zinc-600 dark:text-zinc-400">Customize giveaway rules next, or jump straight to the winner stage.</div>
+              <div className="text-sm font-medium text-[#171717] tabular-nums dark:text-[#ededed]">{fmtNum(entries.length)} comments loaded</div>
+              <div className="text-xs text-[#525252] dark:text-[#a1a1a6]">Set giveaway rules next, or go directly to the winner draw</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" icon={<Funnel className="size-4" />} onClick={() => setView('analyze')}>
-              Set Giveaway Rules
+            <Button variant="secondary" icon={<Funnel className="size-4" strokeWidth={1.5} />} onClick={() => setView('analyze')}>
+              Set rules
             </Button>
-            <Button variant="primary" icon={<Trophy className="size-4" />} onClick={() => setView('draw')}>
-              Pick Winner →
+            <Button variant="primary" icon={<Trophy className="size-4" strokeWidth={1.5} />} onClick={() => setView('draw')}>
+              Pick winner
             </Button>
           </div>
         </div>
@@ -199,32 +202,32 @@ export function VideosView() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-5">
-          <Card title="1. Paste YouTube Link(s)">
+          <Card title="Add YouTube links">
             {!apiKey && (
-              <Alert tone="info" className="mb-4" title="YouTube Key needed for live videos">
-                <button className="font-semibold underline" onClick={() => setView('key')}>
-                  Connect your free key
+              <Alert tone="info" className="mb-4" title="API key required for live YouTube videos">
+                <button type="button" className="font-medium underline underline-offset-2" onClick={() => setView('key')}>
+                  Connect your key
                 </button>{' '}
-                — or use <b>Use Demo Comments</b> / <b>Upload CSV</b> at the top right without a key.
+                or use the demo dataset or CSV upload above without a key.
               </Alert>
             )}
-            <label htmlFor="links" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              Supports standard videos, Shorts, or multiple links (one per line):
+            <label htmlFor="links" className="mb-1.5 block text-xs text-[#525252] dark:text-[#a1a1a6]">
+              Paste watch URLs, youtu.be links, Shorts links, or 11-character video IDs (one per line)
             </label>
             <textarea
               id="links"
               rows={3}
               className={cx(inputCls, 'font-mono text-xs sm:text-sm')}
-              placeholder={'https://www.youtube.com/watch?v=...\nhttps://www.youtube.com/shorts/...'}
+              placeholder={'https://www.youtube.com/watch?v=…\nhttps://www.youtube.com/shorts/…'}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && onPreview()}
             />
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Button variant="primary" onClick={onPreview} disabled={!text.trim() || !apiKey} loading={previewing} icon={<Plus className="size-4" />}>
-                Add Video
+              <Button variant="primary" onClick={onPreview} disabled={!text.trim() || !apiKey} loading={previewing} icon={<Plus className="size-4" strokeWidth={1.5} />}>
+                Add video
               </Button>
-              <span className="text-xs text-zinc-500">Multi-video giveaways supported — paste multiple lines.</span>
+              <span className="text-xs text-[#737373] dark:text-[#85858b]">Multiple videos merge into one giveaway pool</span>
             </div>
             {invalid.length > 0 && (
               <Alert tone="error" className="mt-3" title="Unrecognized YouTube link">
@@ -241,25 +244,25 @@ export function VideosView() {
           {videos.length === 0 ? (
             previewing ? (
               <Card>
-                <div className="flex items-center gap-2 text-sm text-zinc-500">
-                  <LoaderCircle className="size-4 animate-spin" /> Fetching video details…
+                <div className="flex items-center gap-2 text-sm text-[#737373] dark:text-[#85858b]">
+                  <LoaderCircle className="size-4 animate-spin" strokeWidth={1.5} /> Loading video details…
                 </div>
               </Card>
             ) : (
               <EmptyState
-                icon={<Video className="size-6" />}
-                title="No videos added yet"
+                icon={<Video className="size-4" strokeWidth={1.5} />}
+                title="No videos added"
                 action={
-                  <Button variant="subtle" icon={<Database className="size-4" />} onClick={loadSample}>
-                    Load Demo Comments
+                  <Button variant="subtle" icon={<Database className="size-4" strokeWidth={1.5} />} onClick={loadSample}>
+                    Load demo dataset
                   </Button>
                 }
               >
-                Paste a YouTube Video or Short link above and click <b>Add Video</b>.
+                Paste a YouTube video or Short link above and click Add video
               </EmptyState>
             )
           ) : (
-            <div className="grid gap-3.5 xl:grid-cols-2">
+            <div className="grid gap-4 xl:grid-cols-2">
               {videos.map((v) => (
                 <VideoCard key={v.id} v={v} />
               ))}
@@ -268,18 +271,18 @@ export function VideosView() {
         </div>
 
         <aside className="space-y-5">
-          <Card title="2. Load Comments" subtitle="Download comments from added video(s)">
+          <Card title="Load comments" subtitle="Fetch comments from added YouTube videos">
             <div className="space-y-4">
               {fetching ? (
                 <div className="space-y-3">
                   <Progress value={totalFetched} max={totalTarget || 1} />
-                  <div className="flex items-center justify-between text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                    <span className="tabular-nums">
-                      Loaded {fmtNum(totalFetched)} of {fmtNum(totalTarget)}
+                  <div className="flex items-center justify-between font-mono text-xs tabular-nums text-[#525252] dark:text-[#a1a1a6]">
+                    <span>
+                      {fmtNum(totalFetched)} / {fmtNum(totalTarget)}
                     </span>
                   </div>
-                  <Button variant="danger" className="w-full" icon={<Square className="size-4" />} onClick={cancelFetch}>
-                    Stop Loading
+                  <Button variant="danger" className="w-full" icon={<Square className="size-4" strokeWidth={1.5} />} onClick={cancelFetch}>
+                    Stop loading
                   </Button>
                 </div>
               ) : (
@@ -288,16 +291,16 @@ export function VideosView() {
                   size="lg"
                   className="w-full"
                   disabled={!ytVideos.length || !apiKey}
-                  icon={<Play className="size-4" />}
+                  icon={<Play className="size-4" strokeWidth={1.5} />}
                   onClick={onFetch}
                 >
-                  {entries.length > 0 && !needsFetch ? 'Reload Comments' : 'Load Comments'}
+                  {entries.length > 0 && !needsFetch ? 'Reload comments' : 'Load comments'}
                 </Button>
               )}
 
               {!ytVideos.length && videos.length > 0 && (
-                <p className="rounded-xl bg-emerald-50/70 p-3 text-xs text-emerald-800 dark:bg-emerald-950/35 dark:text-emerald-300">
-                  Demo / imported comments are already loaded — click <b>Pick Winner</b> above.
+                <p className="rounded-lg bg-[#f4f4f5] p-3 text-xs text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
+                  Demo or imported comments are ready — continue to Rules or Pick winner above
                 </p>
               )}
 
@@ -307,23 +310,24 @@ export function VideosView() {
                 label={
                   <>
                     Include replies
-                    <HelpTip text="Turn ON if replies underneath comments should also count. Turn OFF if only main top-level comments count." />
+                    <HelpTip text="Loads nested replies under top-level comments. Threads with more than 5 replies use additional API calls." />
                   </>
                 }
-                description="Loads nested replies under comments."
+                description="Fetch nested replies underneath comments"
                 disabled={fetching}
               />
 
-              <div className="border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
+              <div className="border-t border-black/[0.08] pt-3 dark:border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => setShowAdvanced((s) => !s)}
-                  className="flex w-full items-center justify-between text-xs font-semibold text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                  className="flex w-full items-center justify-between text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717] dark:text-[#a1a1a6] dark:hover:text-[#ededed]"
                 >
-                  <span className="flex items-center gap-1.5">
-                    <Settings className="size-3.5" /> Loading options
+                  <span className="flex items-center gap-2">
+                    <Settings className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+                    <span>Loading options</span>
                   </span>
-                  {showAdvanced ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                  {showAdvanced ? <ChevronUp className="size-4" strokeWidth={1.5} /> : <ChevronDown className="size-4" strokeWidth={1.5} />}
                 </button>
 
                 {showAdvanced && (
@@ -332,26 +336,26 @@ export function VideosView() {
                       label={
                         <>
                           Max comments per video
-                          <HelpTip text="Caps how many main comments are loaded so huge videos don't exhaust your daily allowance." />
+                          <HelpTip text="Caps how many top-level comments are fetched per video so large threads stay within your daily quota." />
                         </>
                       }
                     >
                       <select className={inputCls} value={opts.cap} disabled={fetching} onChange={(e) => setOpts({ cap: Number(e.target.value) })}>
                         {[100, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000].map((n) => (
                           <option key={n} value={n}>
-                            Up to {fmtNum(n)}
+                            First {fmtNum(n)}
                           </option>
                         ))}
                       </select>
                     </Field>
-                    <Field label="Order">
+                    <Field label="Sort order">
                       <Segmented
                         size="sm"
                         value={opts.order}
                         onChange={(v) => setOpts({ order: v })}
                         options={[
                           { value: 'time', label: 'Newest' },
-                          { value: 'relevance', label: 'Top' },
+                          { value: 'relevance', label: 'Relevance' },
                         ]}
                       />
                     </Field>
@@ -360,14 +364,14 @@ export function VideosView() {
               </div>
 
               {ytVideos.length > 0 && (
-                <div className="rounded-xl bg-zinc-100/80 p-3 text-xs dark:bg-zinc-950/60">
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Estimated cost</span>
-                    <b className="tabular-nums">~{fmtNum(cost)} pts</b>
+                <div className="rounded-lg bg-[#f4f4f5] p-3 text-xs dark:bg-[#232325]">
+                  <div className="flex justify-between text-[#525252] dark:text-[#a1a1a6]">
+                    <span>Estimated quota</span>
+                    <span className="font-mono font-medium tabular-nums text-[#171717] dark:text-[#ededed]">{fmtNum(cost)} units</span>
                   </div>
-                  <div className="mt-1 flex justify-between text-zinc-500">
+                  <div className="mt-1 flex justify-between text-[#737373] dark:text-[#85858b]">
                     <span>Remaining today</span>
-                    <span className="tabular-nums">
+                    <span className="font-mono tabular-nums">
                       {fmtNum(Math.max(0, remaining))} / {fmtNum(DAILY_QUOTA_DEFAULT)}
                     </span>
                   </div>
@@ -383,7 +387,7 @@ export function VideosView() {
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title="Large comment load — confirm"
+        title="Confirm quota usage"
         footer={
           <>
             <Button onClick={() => setConfirmOpen(false)}>Cancel</Button>
@@ -399,11 +403,12 @@ export function VideosView() {
           </>
         }
       >
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 text-sm text-[#525252] dark:text-[#a1a1a6]">
           <p>
-            This load is estimated to use <b>{fmtNum(cost)} points</b> out of your {fmtNum(DAILY_QUOTA_DEFAULT)} daily allowance (about {fmtNum(Math.max(0, remaining))} remaining).
+            This fetch will use approximately <span className="font-mono font-medium tabular-nums text-[#171717] dark:text-[#ededed]">{fmtNum(cost)}</span> of your{' '}
+            <span className="font-mono tabular-nums">{fmtNum(DAILY_QUOTA_DEFAULT)}</span> daily units (<span className="font-mono tabular-nums">{fmtNum(Math.max(0, remaining))}</span> remaining).
           </p>
-          {cost > remaining && <Alert tone="warn">This may exceed your remaining daily limit. Any comments loaded before stopping will be kept.</Alert>}
+          {cost > remaining && <Alert tone="warn">This may reach your daily quota limit. Any comments loaded before stopping are preserved.</Alert>}
         </div>
       </Modal>
     </div>

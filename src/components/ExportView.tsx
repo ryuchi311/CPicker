@@ -5,7 +5,7 @@ import { useFilterResult } from '../hooks';
 import { ENTRY_FIELDS, type Entry } from '../types';
 import { COLUMN_LABELS, DEFAULT_EXPORT_COLUMNS, buildZip, download, entriesToCsv, entriesToJson, multiVideoJson, stamp } from '../lib/export';
 import { fmtNum } from '../lib/format';
-import { Alert, Badge, Button, Card, Checkbox, EmptyState, Segmented } from './ui';
+import { Alert, Button, Card, Checkbox, EmptyState, Segmented } from './ui';
 
 type Scope = 'winners' | 'filtered' | 'all' | 'selected';
 
@@ -45,15 +45,15 @@ export function ExportView() {
   if (!entries.length) {
     return (
       <EmptyState
-        icon={<Download className="size-6" />}
-        title="Nothing to download yet"
+        icon={<Download className="size-4" strokeWidth={1.5} />}
+        title="Nothing to export"
         action={
           <Button variant="primary" onClick={() => setView('videos')}>
-            Add Video First
+            Go to videos
           </Button>
         }
       >
-        Load comments from a YouTube video, upload a file, or try the demo dataset first.
+        Load comments from YouTube, upload a file, or use the demo dataset first
       </EmptyState>
     );
   }
@@ -65,7 +65,7 @@ export function ExportView() {
   const dlCsv = () => {
     const csvCols = multi && !cols.includes('videoId') ? (['videoId', ...cols] as (keyof Entry)[]) : cols;
     download(`comments-${scope}-${stamp()}.csv`, entriesToCsv(scopedEntries, csvCols), 'text/csv;charset=utf-8');
-    toast('success', `Downloaded spreadsheet (${fmtNum(scopedEntries.length)} rows).`);
+    toast('success', `Downloaded CSV (${fmtNum(scopedEntries.length)} rows)`);
   };
 
   const dlJson = () => {
@@ -73,7 +73,7 @@ export function ExportView() {
       ? multiVideoJson(activeVideos.length ? activeVideos : videos, scopedEntries, cols, draw?.audit)
       : entriesToJson(scopedEntries, cols, { scope, videoIds: activeVideos.map((v) => v.id) });
     download(`comments-${scope}-${stamp()}.json`, content, 'application/json');
-    toast('success', `Downloaded JSON (${fmtNum(scopedEntries.length)} entries).`);
+    toast('success', `Downloaded JSON (${fmtNum(scopedEntries.length)} entries)`);
   };
 
   const dlZip = () => {
@@ -86,131 +86,113 @@ export function ExportView() {
       audit: draw?.audit ?? null,
     });
     download(`giveaway-package-${scope}-${stamp()}.zip`, zip, 'application/zip');
-    toast('success', 'Downloaded complete ZIP bundle!');
+    toast('success', 'Downloaded ZIP archive');
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Save &amp; Download Results</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Download your winners or comment list for Excel / Google Sheets. Your YouTube key is never included in any file.
+        <h1 className="text-[28px] leading-[1.15] font-medium text-[#171717] sm:text-[32px] dark:text-[#ededed]">Export</h1>
+        <p className="mt-1 text-sm text-[#525252] dark:text-[#a1a1a6]">
+          Download winners or comments for spreadsheets and archives — your API key is never included
         </p>
       </div>
 
-      <Card title="1. What would you like to download?">
-        <Segmented<Scope>
-          value={scope}
-          onChange={setScope}
-          options={[
-            { value: 'winners', label: `Winners only (${fmtNum((draw?.winners.length ?? 0) + (draw?.alternates.length ?? 0))})` },
-            { value: 'filtered', label: `Qualified comments (${fmtNum(eligible.length)})` },
-            { value: 'all', label: `All comments (${fmtNum(entries.length)})` },
-            { value: 'selected', label: `Hand-picked (${fmtNum(selectedIds.size)})` },
-          ]}
-        />
-        {scopedEntries.length === 0 && (
-          <Alert tone="warn" className="mt-3">
-            Nothing in this selection yet.{scope === 'winners' ? ' Pick a winner on the previous step first, or switch to "Qualified comments".' : ''}
-          </Alert>
-        )}
-      </Card>
-
-      {/* Big Friendly Download Format Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="flex flex-col justify-between transition-all hover:border-zinc-300 dark:hover:border-zinc-700">
-          <div>
-            <Badge tone="green" className="mb-3">
-              Recommended
-            </Badge>
-            <h3 className="text-base font-semibold tracking-tight">Spreadsheet (.csv)</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Opens cleanly in Excel, Google Sheets, and Apple Numbers with UTF-8 emojis and names intact.
-            </p>
-          </div>
-          <Button variant="primary" size="lg" className="mt-6 w-full" disabled={!scopedEntries.length} icon={<FileSpreadsheet className="size-4" />} onClick={dlCsv}>
-            Download CSV
-          </Button>
-        </Card>
-
-        <Card className="flex flex-col justify-between transition-all hover:border-zinc-300 dark:hover:border-zinc-700">
-          <div>
-            <Badge tone="blue" className="mb-3">
-              Complete Bundle
-            </Badge>
-            <h3 className="text-base font-semibold tracking-tight">Giveaway Archive (.zip)</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Includes per-video CSVs, a readable <code>summary.md</code> report (winners &amp; keywords), and fairness proof.
-            </p>
-          </div>
-          <Button variant="secondary" size="lg" className="mt-6 w-full" disabled={!scopedEntries.length} icon={<FileArchive className="size-4" />} onClick={dlZip}>
-            Download ZIP
-          </Button>
-        </Card>
-
-        <Card className="flex flex-col justify-between transition-all hover:border-zinc-300 dark:hover:border-zinc-700">
-          <div>
-            <Badge tone="zinc" className="mb-3">
-              Backup &amp; Audit
-            </Badge>
-            <h3 className="text-base font-semibold tracking-tight">Structured Data (.json)</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Re-import back into this app anytime via “Upload CSV / JSON” without spending API quota again.
-            </p>
-          </div>
-          <div className="mt-6 space-y-2">
-            <Button variant="secondary" size="lg" className="w-full" disabled={!scopedEntries.length} icon={<FileBraces className="size-4" />} onClick={dlJson}>
-              Download JSON
-            </Button>
-            {draw && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full"
-                icon={<FileText className="size-3.5" />}
-                onClick={() => download(`fairness-proof-${stamp()}.json`, JSON.stringify(draw.audit, null, 2), 'application/json')}
-              >
-                Fairness proof only (.json)
-              </Button>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="space-y-6">
+          <Card title="Scope" subtitle="Choose which entries to include in the download">
+            <Segmented<Scope>
+              value={scope}
+              onChange={setScope}
+              options={[
+                { value: 'winners', label: `Winners (${fmtNum((draw?.winners.length ?? 0) + (draw?.alternates.length ?? 0))})` },
+                { value: 'filtered', label: `Eligible (${fmtNum(eligible.length)})` },
+                { value: 'all', label: `All (${fmtNum(entries.length)})` },
+                { value: 'selected', label: `Selected (${fmtNum(selectedIds.size)})` },
+              ]}
+            />
+            {scopedEntries.length === 0 && (
+              <Alert tone="warn" className="mt-4">
+                No entries in this scope{scope === 'winners' ? ' — run a draw first or select Eligible' : ''}
+              </Alert>
             )}
+          </Card>
+
+          <Card>
+            <button
+              type="button"
+              onClick={() => setShowCols((s) => !s)}
+              className="flex w-full items-center justify-between text-left text-sm font-medium text-[#171717] dark:text-[#ededed]"
+            >
+              <span className="flex items-center gap-2">
+                <Columns3 className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+                <span>Columns ({columns.length || ENTRY_FIELDS.length} of {ENTRY_FIELDS.length})</span>
+              </span>
+              {showCols ? <ChevronUp className="size-4 text-[#737373]" strokeWidth={1.5} /> : <ChevronDown className="size-4 text-[#737373]" strokeWidth={1.5} />}
+            </button>
+
+            {showCols && (
+              <div className="mt-4 border-t border-black/[0.08] pt-4 dark:border-white/[0.08]">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs text-[#737373] dark:text-[#85858b]">Saved automatically in this browser</span>
+                  <div className="flex gap-1.5">
+                    <Button size="sm" variant="ghost" onClick={() => setExportColumns([...ENTRY_FIELDS])}>
+                      All
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setExportColumns([...DEFAULT_EXPORT_COLUMNS])}>
+                      Default
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                  {ENTRY_FIELDS.map((f) => (
+                    <Checkbox key={f} checked={columns.includes(f)} onChange={(on) => toggleCol(f, on)} label={COLUMN_LABELS[f]} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <Card title="Download format" subtitle={`${fmtNum(scopedEntries.length)} rows ready`} className="h-fit">
+          <div className="space-y-3">
+            <div className="rounded-lg border border-black/[0.08] bg-[#fafafa] p-3.5 dark:border-white/[0.08] dark:bg-[#141415]">
+              <div className="text-sm font-medium text-[#171717] dark:text-[#ededed]">Spreadsheet (.csv)</div>
+              <p className="mt-0.5 text-xs leading-5 text-[#525252] dark:text-[#a1a1a6]">UTF-8 with BOM so Excel, Numbers, and Google Sheets keep emojis and non-Latin names</p>
+              <Button variant="primary" className="mt-3 w-full" disabled={!scopedEntries.length} icon={<FileSpreadsheet className="size-4" strokeWidth={1.5} />} onClick={dlCsv}>
+                Download CSV
+              </Button>
+            </div>
+
+            <div className="rounded-lg border border-black/[0.08] bg-[#fafafa] p-3.5 dark:border-white/[0.08] dark:bg-[#141415]">
+              <div className="text-sm font-medium text-[#171717] dark:text-[#ededed]">Giveaway archive (.zip)</div>
+              <p className="mt-0.5 text-xs leading-5 text-[#525252] dark:text-[#a1a1a6]">Per-video CSVs, summary.md report, and audit-log.json</p>
+              <Button variant="secondary" className="mt-3 w-full" disabled={!scopedEntries.length} icon={<FileArchive className="size-4" strokeWidth={1.5} />} onClick={dlZip}>
+                Download ZIP
+              </Button>
+            </div>
+
+            <div className="rounded-lg border border-black/[0.08] bg-[#fafafa] p-3.5 dark:border-white/[0.08] dark:bg-[#141415]">
+              <div className="text-sm font-medium text-[#171717] dark:text-[#ededed]">Structured data (.json)</div>
+              <p className="mt-0.5 text-xs leading-5 text-[#525252] dark:text-[#a1a1a6]">Can be re-imported later without spending YouTube API quota</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="secondary" className="flex-1" disabled={!scopedEntries.length} icon={<FileBraces className="size-4" strokeWidth={1.5} />} onClick={dlJson}>
+                  Download JSON
+                </Button>
+                {draw && (
+                  <Button
+                    variant="ghost"
+                    icon={<FileText className="size-4" strokeWidth={1.5} />}
+                    onClick={() => download(`audit-log-${stamp()}.json`, JSON.stringify(draw.audit, null, 2), 'application/json')}
+                  >
+                    Audit only
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
         </Card>
       </div>
-
-      {/* Optional Collapsible Column Picker */}
-      <Card>
-        <button
-          type="button"
-          onClick={() => setShowCols((s) => !s)}
-          className="flex w-full items-center justify-between text-left text-sm font-bold"
-        >
-          <span className="flex items-center gap-2">
-            <Columns3 className="size-4 text-zinc-500" /> Choose which columns are included ({columns.length || ENTRY_FIELDS.length} selected)
-          </span>
-          {showCols ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-        </button>
-
-        {showCols && (
-          <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs text-zinc-500">Your choice is remembered automatically.</span>
-              <div className="flex gap-1.5">
-                <Button size="sm" variant="ghost" onClick={() => setExportColumns([...ENTRY_FIELDS])}>
-                  Select All
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setExportColumns([...DEFAULT_EXPORT_COLUMNS])}>
-                  Recommended
-                </Button>
-              </div>
-            </div>
-            <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
-              {ENTRY_FIELDS.map((f) => (
-                <Checkbox key={f} checked={columns.includes(f)} onChange={(on) => toggleCol(f, on)} label={COLUMN_LABELS[f]} />
-              ))}
-            </div>
-          </div>
-        )}
-      </Card>
     </div>
   );
 }

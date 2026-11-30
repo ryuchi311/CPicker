@@ -12,12 +12,9 @@ import {
   Lock,
   Play,
   RefreshCw,
-  ShieldCheck,
-  Sparkles,
+  ThumbsUp,
   Trash,
-  Trophy,
   Upload,
-  Video,
 } from 'lucide-react';
 import { useStore } from '../store';
 import { looksLikeApiKey, maskKey, type KeyPersistence } from '../lib/keyStorage';
@@ -32,20 +29,61 @@ function StatusBadge() {
   const status = useStore((s) => s.keyStatus);
   switch (status) {
     case 'valid':
-      return <Badge tone="green">Connected &amp; Working</Badge>;
+      return <Badge tone="green">Connected</Badge>;
     case 'invalid':
-      return <Badge tone="red">Invalid Key</Badge>;
+      return <Badge tone="red">Invalid key</Badge>;
     case 'quota':
-      return <Badge tone="amber">Daily Limit Reached</Badge>;
+      return <Badge tone="amber">Quota reached</Badge>;
     case 'error':
-      return <Badge tone="red">Needs Attention</Badge>;
+      return <Badge tone="red">Needs attention</Badge>;
     case 'testing':
-      return <Badge tone="blue">Checking…</Badge>;
+      return <Badge>Checking…</Badge>;
     case 'untested':
       return <Badge>Saved</Badge>;
     default:
       return null;
   }
+}
+
+/** Real product preview built in code: shows the eligible pool + signature perforated winner ticket */
+function HeroTicketPreview() {
+  return (
+    <div className="rounded-2xl border border-black/[0.08] bg-[#f4f4f5] p-4 sm:p-5 dark:border-white/[0.08] dark:bg-[#0f0f10]">
+      <div className="flex items-center justify-between border-b border-black/[0.08] pb-3 text-xs text-[#525252] dark:border-white/[0.08] dark:text-[#a1a1a6]">
+        <span className="truncate font-medium text-[#171717] dark:text-[#ededed]">Studio Desk Tour + Autumn Giveaway</span>
+        <span className="font-mono tabular-nums text-[#737373] dark:text-[#85858b]">412 / 600 eligible</span>
+      </div>
+
+      {/* Signature Moment: Perforated Raffle Winner Ticket */}
+      <div className="mt-4 flex overflow-hidden rounded-xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] dark:border-white/[0.08] dark:bg-[#19191b] dark:shadow-none">
+        <div className="ticket-perf flex w-20 shrink-0 flex-col items-center justify-center bg-[#fafafa] px-3 py-4 text-center dark:bg-[#141415]">
+          <span className="font-mono text-xs text-[#737373] dark:text-[#85858b]">Ticket</span>
+          <span className="mt-1 font-mono text-xl font-medium tabular-nums text-[#c81e1e] dark:text-[#e5484d]">#001</span>
+          <span className="mt-1 font-mono text-[11px] text-[#16a34a] dark:text-[#4cc38a]">Verified</span>
+        </div>
+        <div className="min-w-0 flex-1 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-medium text-[#171717] dark:text-[#ededed]">@MellowOtter418</span>
+            <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
+              <ThumbsUp className="size-3.5" strokeWidth={1.5} /> 47
+            </span>
+          </div>
+          <p className="mt-1.5 text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
+            Entering the studio giveaway — the cable tray tip at 04:18 cleaned up my whole desk setup.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#737373] dark:text-[#85858b]">
+            <span>1 entry per channel · owner excluded</span>
+            <span>sha256: 9f4c…e81a</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between px-1 font-mono text-[11px] text-[#737373] dark:text-[#85858b]">
+        <span>6 draw stages · Slot, Wheel, Cards, Capsule, Race, Cipher</span>
+        <span>crypto.getRandomValues</span>
+      </div>
+    </div>
+  );
 }
 
 function KeyForm({ onDone }: { onDone?: () => void }) {
@@ -73,17 +111,17 @@ function KeyForm({ onDone }: { onDone?: () => void }) {
   return (
     <form onSubmit={submit} className="space-y-4" autoComplete="off">
       <div>
-        <label htmlFor="apikey" className="mb-1.5 block text-xs font-semibold tracking-wide text-zinc-700 uppercase dark:text-zinc-300">
-          Paste your Google YouTube Key
-          <HelpTip text="A 39-character code starting with 'AIza' from Google Cloud Console. Follow the 3 easy steps below if you don't have one yet." />
+        <label htmlFor="apikey" className="mb-1.5 block text-xs font-normal text-[#525252] dark:text-[#a1a1a6]">
+          YouTube Data API v3 key
+          <HelpTip text="A 39-character key starting with AIza from Google Cloud Console. Follow the three steps below if you need to create one." />
         </label>
         <div className="relative">
           <input
             id="apikey"
             name="ycp-api-key"
             type={show ? 'text' : 'password'}
-            className={cx(inputCls, 'pr-10 font-mono text-sm sm:text-base')}
-            placeholder="AIzaSy..."
+            className={cx(inputCls, 'pr-10 font-mono')}
+            placeholder="AIzaSy…"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             spellCheck={false}
@@ -95,54 +133,54 @@ function KeyForm({ onDone }: { onDone?: () => void }) {
           />
           <button
             type="button"
-            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[#737373] transition-colors duration-150 hover:text-[#171717] dark:text-[#85858b] dark:hover:text-[#ededed]"
             onClick={() => setShow((s) => !s)}
             aria-label={show ? 'Hide key' : 'Show key'}
           >
-            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            {show ? <EyeOff className="size-4" strokeWidth={1.5} /> : <Eye className="size-4" strokeWidth={1.5} />}
           </button>
         </div>
         {trimmed && !shapeOk && (
-          <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">
-            Heads up: Google keys usually start with “AIza” and are 39 characters long. Double-check that you copied the whole code.
+          <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
+            Google API keys are typically 39 characters starting with AIza — check that the full string was copied
           </p>
         )}
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold tracking-wide text-zinc-600 uppercase dark:text-zinc-400">Storage preference</legend>
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <legend className="mb-2 text-xs font-normal text-[#525252] dark:text-[#a1a1a6]">Where to keep this key</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
-              ['session', 'This session only (Safest)', 'Survives page refreshes, clears automatically when you close this tab.'],
-              ['device', 'Remember on this device', 'Saves in this browser so you don’t need to paste it next time.'],
+              ['session', 'This tab session only', 'Kept in sessionStorage so refreshes work, cleared when you close this tab'],
+              ['device', 'Remember on this device', 'Saved in localStorage in this browser so it stays ready next time'],
             ] as const
           ).map(([v, title, desc]) => (
             <label
               key={v}
               className={cx(
-                'cursor-pointer rounded-xl border p-3.5 text-sm transition-all',
+                'cursor-pointer rounded-lg border p-3.5 text-sm transition-colors duration-150',
                 persistence === v
-                  ? 'border-brand-500 bg-brand-50/60 ring-1 ring-brand-500/40 dark:bg-brand-600/10'
-                  : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700',
+                  ? 'border-[#171717] bg-[#f4f4f5] dark:border-[#ededed] dark:bg-[#232325]'
+                  : 'border-black/[0.08] hover:bg-[#f4f4f5]/50 dark:border-white/[0.08] dark:hover:bg-[#232325]/50',
               )}
             >
               <input type="radio" className="sr-only" name="persistence" checked={persistence === v} onChange={() => setPersistence(v)} />
-              <div className="font-semibold">{title}</div>
-              <div className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">{desc}</div>
+              <div className="font-medium text-[#171717] dark:text-[#ededed]">{title}</div>
+              <div className="mt-1 text-xs leading-5 text-[#525252] dark:text-[#a1a1a6]">{desc}</div>
             </label>
           ))}
         </div>
         {persistence === 'device' && (
           <Alert tone="warn" className="mt-3" title="Personal devices only">
-            Avoid saving your key on a shared or public computer. Adding the optional website lock in Step 4 below keeps your key extra safe.
+            Avoid saving your key on a shared computer. Restricting the key to this website in Step 4 prevents misuse elsewhere.
           </Alert>
         )}
       </fieldset>
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <Button type="submit" variant="primary" size="lg" disabled={!trimmed} loading={status === 'testing'} icon={<KeyRound className="size-4" />}>
-          Verify &amp; Connect Key →
+        <Button type="submit" variant="primary" size="lg" disabled={!trimmed} loading={status === 'testing'} icon={<KeyRound className="size-4" strokeWidth={1.5} />}>
+          Verify &amp; connect key
         </Button>
         {onDone && (
           <Button variant="ghost" size="lg" onClick={onDone}>
@@ -165,86 +203,83 @@ function BeginnerGuide() {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-900 underline decoration-brand-500/50 underline-offset-2 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+      className="inline-flex items-center gap-1 font-medium text-[#171717] underline decoration-black/25 underline-offset-2 transition-colors duration-150 hover:decoration-[#c81e1e] dark:text-[#ededed] dark:decoration-white/25 dark:hover:decoration-[#e5484d]"
     >
       {text}
-      <ExternalLink className="size-3 text-brand-500" />
+      <ExternalLink className="size-3.5 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
     </a>
   );
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs leading-relaxed text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/25 dark:text-emerald-200">
-        <b>100% Free:</b> Google gives every account a free YouTube API key — <b>no credit card or billing</b> is required, and you only create it once.
-      </div>
+      <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
+        Google provides a free daily allowance of 10,000 units per project with no credit card required. You only set this up once.
+      </p>
 
-      <ol className="relative space-y-4 before:absolute before:top-3 before:bottom-3 before:left-3.5 before:w-px before:bg-zinc-200 dark:before:bg-zinc-800">
-        <li className="relative flex gap-3.5 pl-0">
-          <span className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white ring-4 ring-white dark:bg-white dark:text-zinc-950 dark:ring-zinc-900">
+      <ol className="space-y-3">
+        <li className="flex gap-3">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#f4f4f5] font-mono text-xs tabular-nums text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
             1
           </span>
-          <div className="space-y-1 pt-0.5 text-sm">
-            <div className="font-semibold">Create a free Google project</div>
-            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Open {linkBtn('https://console.cloud.google.com/projectcreate', 'New Project Page')}, enter any name (e.g. <i>Giveaway</i>), and click <b>Create</b>.
+          <div className="space-y-0.5 text-sm">
+            <div className="font-medium text-[#171717] dark:text-[#ededed]">Create a Google Cloud project</div>
+            <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
+              Open {linkBtn('https://console.cloud.google.com/projectcreate', 'New Project')}, enter a name such as <span className="font-medium">Giveaway</span>, and click Create.
             </p>
           </div>
         </li>
 
-        <li className="relative flex gap-3.5 pl-0">
-          <span className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white ring-4 ring-white dark:bg-white dark:text-zinc-950 dark:ring-zinc-900">
+        <li className="flex gap-3">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#f4f4f5] font-mono text-xs tabular-nums text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
             2
           </span>
-          <div className="space-y-1 pt-0.5 text-sm">
-            <div className="font-semibold">Enable “YouTube Data API v3”</div>
-            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Open {linkBtn('https://console.cloud.google.com/apis/library/youtube.googleapis.com', 'YouTube API Library')} and press <b>Enable</b>.
+          <div className="space-y-0.5 text-sm">
+            <div className="font-medium text-[#171717] dark:text-[#ededed]">Enable YouTube Data API v3</div>
+            <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
+              Open {linkBtn('https://console.cloud.google.com/apis/library/youtube.googleapis.com', 'YouTube Data API v3')} and click Enable.
             </p>
           </div>
         </li>
 
-        <li className="relative flex gap-3.5 pl-0">
-          <span className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white ring-4 ring-white dark:bg-white dark:text-zinc-950 dark:ring-zinc-900">
+        <li className="flex gap-3">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#f4f4f5] font-mono text-xs tabular-nums text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
             3
           </span>
-          <div className="space-y-1 pt-0.5 text-sm">
-            <div className="font-semibold">Create &amp; copy your key</div>
-            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Open {linkBtn('https://console.cloud.google.com/apis/credentials', 'Credentials Page')}, click <b>+ Create Credentials → API key</b>, copy the <code>AIza…</code> code, and paste it above.
+          <div className="space-y-0.5 text-sm">
+            <div className="font-medium text-[#171717] dark:text-[#ededed]">Create and paste your API key</div>
+            <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
+              Open {linkBtn('https://console.cloud.google.com/apis/credentials', 'Credentials')}, choose Create Credentials → API key, and paste the <code className="font-mono text-xs">AIza…</code> string above.
             </p>
           </div>
         </li>
       </ol>
 
-      <div className="border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
+      <div className="border-t border-black/[0.08] pt-3 dark:border-white/[0.08]">
         <button
           type="button"
           onClick={() => setShowOptional((s) => !s)}
-          className="flex w-full items-center justify-between text-left text-xs font-semibold text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+          className="flex w-full items-center justify-between text-left text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717] dark:text-[#a1a1a6] dark:hover:text-[#ededed]"
         >
-          <span>Step 4 (Optional): Lock key to this website only</span>
-          {showOptional ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          <span>Step 4 (optional): Restrict key to this website</span>
+          {showOptional ? <ChevronUp className="size-4" strokeWidth={1.5} /> : <ChevronDown className="size-4" strokeWidth={1.5} />}
         </button>
         {showOptional && (
-          <div className="mt-2.5 space-y-2 rounded-xl bg-zinc-50 p-3.5 text-xs leading-relaxed text-zinc-600 dark:bg-zinc-950/60 dark:text-zinc-400">
-            <p>
-              In Google’s Credentials page, click your key:
-              <br />• Under <b>Application restrictions</b>, choose <b>Websites</b> and add:
-            </p>
+          <div className="mt-3 space-y-2 rounded-lg bg-[#f4f4f5] p-3.5 text-xs leading-5 text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
+            <p>In Credentials, open your key, choose Websites under Application restrictions, and add:</p>
             <div className="flex items-center gap-2">
-              <code className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900">{referrer}</code>
+              <code className="rounded-[6px] border border-black/[0.08] bg-white px-2.5 py-1 font-mono text-xs text-[#171717] dark:border-white/[0.08] dark:bg-[#141415] dark:text-[#ededed]">
+                {referrer}
+              </code>
               <Button
                 size="sm"
                 variant="secondary"
-                icon={<Copy className="size-3" />}
-                onClick={() => navigator.clipboard?.writeText(referrer).then(() => toast('success', 'Website address copied!'))}
+                icon={<Copy className="size-4" strokeWidth={1.5} />}
+                onClick={() => navigator.clipboard?.writeText(referrer).then(() => toast('success', 'Copied website referrer'))}
               >
                 Copy
               </Button>
             </div>
-            <p>
-              • Under <b>API restrictions</b>, pick <b>Restrict key → YouTube Data API v3</b>, then click <b>Save</b>.
-            </p>
+            <p>Under API restrictions, select Restrict key → YouTube Data API v3, then save.</p>
           </div>
         )}
       </div>
@@ -266,77 +301,57 @@ export function KeyView() {
   const [importOpen, setImportOpen] = useState(false);
 
   return (
-    <div className="space-y-6">
-      {/* Studio Editorial Hero */}
+    <div className="space-y-8">
+      {/* Asymmetric Split Hero: calm text + two actions on left, real product ticket preview on right */}
       {!apiKey && (
-        <div className="relative overflow-hidden rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-sm sm:p-9 dark:border-zinc-800 dark:bg-zinc-900/90">
-          <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-brand-500/10 blur-3xl" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-amber-500/10 blur-3xl" />
-
-          <div className="relative z-10 grid items-center gap-6 lg:grid-cols-[1fr_auto]">
-            <div className="max-w-2xl">
-              <Badge tone="amber" className="mb-3">
-                <Sparkles className="size-3" /> Free · Fair · Verifiable
-              </Badge>
-              <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
-                YouTube Giveaway &amp; Comment Picker
-              </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-300">
-                Load comments from any Video or Short, apply fair giveaway rules in one click, and reveal winners on a live-stream-ready stage.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-zinc-50 px-3 py-1 dark:border-zinc-800 dark:bg-zinc-950">
-                  <Video className="size-3.5 text-brand-500" /> 1. Paste Video Link
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-zinc-50 px-3 py-1 dark:border-zinc-800 dark:bg-zinc-950">
-                  <ShieldCheck className="size-3.5 text-emerald-500" /> 2. Pick Rules
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-zinc-50 px-3 py-1 dark:border-zinc-800 dark:bg-zinc-950">
-                  <Trophy className="size-3.5 text-amber-500" /> 3. Spin &amp; Reveal
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2.5 rounded-2xl border border-zinc-200/80 bg-zinc-50/90 p-4 sm:min-w-72 dark:border-zinc-800 dark:bg-zinc-950/70">
-              <div className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">Try instantly (no key needed)</div>
+        <section className="grid items-center gap-8 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12 lg:py-8">
+          <div>
+            <h1 className="text-[36px] leading-[1.08] font-medium tracking-[-0.02em] text-[#171717] sm:text-[48px] dark:text-[#ededed]">
+              Pick verifiable giveaway winners from YouTube comments
+            </h1>
+            <p className="mt-4 max-w-[34rem] text-[16px] leading-7 text-[#525252] dark:text-[#a1a1a6]">
+              Load comments from any YouTube video or Short in your browser, filter duplicate channels or hashtags, and draw winners with a SHA-256 audit log.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Button
                 variant="primary"
                 size="lg"
-                className="w-full"
-                icon={<Play className="size-4" />}
+                icon={<Play className="size-4" strokeWidth={1.5} />}
                 onClick={() => {
                   loadSample();
                   setView('draw');
                 }}
               >
-                Launch Interactive Demo →
+                Try demo draw
               </Button>
-              <Button variant="secondary" className="w-full" icon={<Upload className="size-4" />} onClick={() => setImportOpen(true)}>
-                Upload CSV / JSON File
+              <Button variant="secondary" size="lg" icon={<Upload className="size-4" strokeWidth={1.5} />} onClick={() => setImportOpen(true)}>
+                Upload CSV or JSON
               </Button>
             </div>
           </div>
-        </div>
+
+          <HeroTicketPreview />
+        </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,24rem)]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
           <Card
-            title={apiKey ? 'YouTube Key Connected' : 'Connect Your Free YouTube Key'}
-            actions={apiKey ? <StatusBadge /> : <Badge tone="green">Free · ~2 min setup</Badge>}
+            title={apiKey ? 'YouTube API key' : 'Connect your YouTube API key'}
+            actions={apiKey ? <StatusBadge /> : <Badge>Free · 2 min setup</Badge>}
             subtitle={
               apiKey
                 ? persistence === 'device'
                   ? 'Remembered in this browser'
-                  : 'Active for this browser tab session'
-                : 'Required once to fetch live comments directly from YouTube'
+                  : 'Stored for this tab session'
+                : 'Uses your own Google Cloud quota so comments load directly from YouTube'
             }
           >
             {apiKey && !replacing ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950">
-                  <Lock className="size-4 text-emerald-500" />
-                  <code className="font-mono text-sm font-semibold">{maskKey(apiKey)}</code>
+                <div className="flex items-center gap-3 rounded-lg border border-black/[0.08] bg-[#f4f4f5] px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-[#232325]">
+                  <Lock className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+                  <code className="font-mono text-sm text-[#171717] dark:text-[#ededed]">{maskKey(apiKey)}</code>
                 </div>
                 {message && (
                   <Alert tone={status === 'valid' ? 'success' : status === 'quota' ? 'warn' : status === 'testing' ? 'info' : 'error'}>
@@ -344,16 +359,16 @@ export function KeyView() {
                   </Alert>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="primary" size="lg" onClick={() => setView('videos')}>
-                    Continue to Add Video →
+                  <Button variant="primary" onClick={() => setView('videos')}>
+                    Continue to videos
                   </Button>
-                  <Button onClick={testKey} loading={status === 'testing'} icon={<RefreshCw className="size-4" />}>
+                  <Button onClick={testKey} loading={status === 'testing'} icon={<RefreshCw className="size-4" strokeWidth={1.5} />}>
                     Test key
                   </Button>
-                  <Button onClick={() => setReplacing(true)} icon={<KeyRound className="size-4" />}>
+                  <Button onClick={() => setReplacing(true)} icon={<KeyRound className="size-4" strokeWidth={1.5} />}>
                     Replace
                   </Button>
-                  <Button variant="danger" onClick={removeKey} icon={<Trash className="size-4" />}>
+                  <Button variant="danger" onClick={removeKey} icon={<Trash className="size-4" strokeWidth={1.5} />}>
                     Remove
                   </Button>
                 </div>
@@ -370,62 +385,61 @@ export function KeyView() {
             )}
           </Card>
 
-          <Card title="How to get your free Google Key" subtitle="Follow these 3 quick steps once">
+          <Card title="How to create a free Google API key" subtitle="Three steps in Google Cloud Console">
             <BeginnerGuide />
           </Card>
         </div>
 
         <aside className="space-y-6">
           {apiKey && (
-            <Card title="Practice mode">
-              <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">Want to test your draw animation before going live? Load built-in demo comments anytime.</p>
+            <Card title="Demo dataset">
+              <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
+                Load 600 synthetic comments across a video and a Short to test your draw stage before going live.
+              </p>
               <Button
-                className="mt-3 w-full"
+                className="mt-4 w-full"
                 variant="subtle"
-                icon={<Database className="size-4" />}
+                icon={<Database className="size-4" strokeWidth={1.5} />}
                 onClick={() => {
                   loadSample();
                   setView('draw');
                 }}
               >
-                Load Demo Comments
+                Load demo comments
               </Button>
             </Card>
           )}
 
-          <Card title="Daily Free Allowance">
-            <div className="space-y-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-              <p>
-                Every Google Cloud key includes <b>{fmtNum(DAILY_QUOTA_DEFAULT)} free points/day</b> — enough for roughly <b>1,000,000 comments</b> per day.
-              </p>
-              <p>
-                Resets automatically at midnight Pacific Time (in <b>{fmtHm(msUntilPacificMidnight())}</b>).
-              </p>
-              <div className="mt-2 flex items-center justify-between rounded-xl bg-zinc-100/80 px-3 py-2 dark:bg-zinc-950">
-                <span>Used this session</span>
-                <b className="text-zinc-900 tabular-nums dark:text-zinc-100">
+          <Card title="Quota allowance">
+            <div className="space-y-2.5 text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
+              <p>Each Google Cloud project includes {fmtNum(DAILY_QUOTA_DEFAULT)} units per day — roughly 1,000,000 fetched comments.</p>
+              <p>Resets at midnight Pacific Time ({fmtHm(msUntilPacificMidnight())} from now).</p>
+              <div className="mt-3 flex items-center justify-between rounded-lg bg-[#f4f4f5] px-3 py-2 text-xs dark:bg-[#232325]">
+                <span>Used today</span>
+                <span className="font-mono font-medium tabular-nums text-[#171717] dark:text-[#ededed]">
                   {fmtNum(units)} / {fmtNum(DAILY_QUOTA_DEFAULT)}
-                </b>
+                </span>
               </div>
             </div>
           </Card>
 
-          <PromoGamesShowcase compact />
-
-          <Card title="Privacy & Security">
-            <ul className="space-y-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+          <Card title="Privacy & security">
+            <ul className="space-y-2.5 text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
               {[
-                'Your API key stays in your browser — never sent to our server.',
-                'Comments load directly from YouTube into your screen.',
-                'Never included in exports, audit logs, or error reports.',
-                'Protected by a strict Content Security Policy (zero trackers).',
+                'Sent only to googleapis.com in a request header, never in URLs',
+                'Never sent to this site’s server or synced to your account',
+                'Excluded from exports, audit logs, and error reports',
+                'Protected by a strict Content Security Policy with zero third-party scripts',
               ].map((t) => (
-                <li key={t} className="flex gap-2">
-                  <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-500" /> <span>{t}</span>
+                <li key={t} className="flex gap-2.5">
+                  <CircleCheck className="mt-0.5 size-4 shrink-0 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+                  <span>{t}</span>
                 </li>
               ))}
             </ul>
           </Card>
+
+          <PromoGamesShowcase compact />
         </aside>
       </div>
 

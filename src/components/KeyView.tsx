@@ -1,89 +1,42 @@
 import { useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
   CircleCheck,
-  Copy,
-  Database,
-  ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
   Lock,
-  Play,
   RefreshCw,
-  ThumbsUp,
   Trash,
-  Upload,
 } from 'lucide-react';
 import { useStore } from '../store';
 import { looksLikeApiKey, maskKey, type KeyPersistence } from '../lib/keyStorage';
 import { DAILY_QUOTA_DEFAULT, msUntilPacificMidnight } from '../lib/quota';
 import { cx, fmtHm, fmtNum } from '../lib/format';
-import { Alert, Badge, Button, Card, HelpTip, inputCls } from './ui';
-import { ImportDialog } from './ImportDialog';
+import { Alert, Badge, Button, Card, Checkbox, HelpTip, inputCls } from './ui';
 import { PromoGamesShowcase } from './PromoGames';
 import { SupportTipBanner } from './SupportTip';
+import { AgeGateInline } from './AgeGate';
+import { ApiKeyTutorial } from './ApiKeyTutorial';
+import { hasExternalMediaConsent, isAgeVerified13Plus, setExternalMediaConsent } from '../lib/compliance';
 
 function StatusBadge() {
   const status = useStore((s) => s.keyStatus);
   switch (status) {
     case 'valid':
-      return <Badge tone="green">Connected</Badge>;
+      return <Badge tone="green">Alive · Connected</Badge>;
     case 'invalid':
-      return <Badge tone="red">Invalid key</Badge>;
+      return <Badge tone="red">Dead · Invalid key</Badge>;
     case 'quota':
-      return <Badge tone="amber">Quota reached</Badge>;
+      return <Badge tone="amber">Alive · Quota reached</Badge>;
     case 'error':
       return <Badge tone="red">Needs attention</Badge>;
     case 'testing':
-      return <Badge>Checking…</Badge>;
+      return <Badge>Checking status…</Badge>;
     case 'untested':
-      return <Badge>Saved</Badge>;
+      return <Badge>Saved · Unchecked</Badge>;
     default:
       return null;
   }
-}
-
-/** Real product preview built in code: shows the eligible pool + signature perforated winner ticket */
-function HeroTicketPreview() {
-  return (
-    <div className="rounded-2xl border border-black/[0.08] bg-[#f4f4f5] p-4 sm:p-5 dark:border-white/[0.08] dark:bg-[#0f0f10]">
-      <div className="flex items-center justify-between border-b border-black/[0.08] pb-3 text-xs text-[#525252] dark:border-white/[0.08] dark:text-[#a1a1a6]">
-        <span className="truncate font-medium text-[#171717] dark:text-[#ededed]">Studio Desk Tour + Autumn Giveaway</span>
-        <span className="font-mono tabular-nums text-[#737373] dark:text-[#85858b]">412 / 600 eligible</span>
-      </div>
-
-      {/* Signature Moment: Perforated Raffle Winner Ticket */}
-      <div className="mt-4 flex overflow-hidden rounded-xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] dark:border-white/[0.08] dark:bg-[#19191b] dark:shadow-none">
-        <div className="ticket-perf flex w-20 shrink-0 flex-col items-center justify-center bg-[#fafafa] px-3 py-4 text-center dark:bg-[#141415]">
-          <span className="font-mono text-xs text-[#737373] dark:text-[#85858b]">Ticket</span>
-          <span className="mt-1 font-mono text-xl font-medium tabular-nums text-[#c81e1e] dark:text-[#e5484d]">#001</span>
-          <span className="mt-1 font-mono text-[11px] text-[#16a34a] dark:text-[#4cc38a]">Verified</span>
-        </div>
-        <div className="min-w-0 flex-1 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-sm font-medium text-[#171717] dark:text-[#ededed]">@MellowOtter418</span>
-            <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
-              <ThumbsUp className="size-3.5" strokeWidth={1.5} /> 47
-            </span>
-          </div>
-          <p className="mt-1.5 text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
-            Entering the studio giveaway — the cable tray tip at 04:18 cleaned up my whole desk setup.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#737373] dark:text-[#85858b]">
-            <span>1 entry per channel · owner excluded</span>
-            <span>sha256: 9f4c…e81a</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-3 flex items-center justify-between px-1 font-mono text-[11px] text-[#737373] dark:text-[#85858b]">
-        <span>6 draw stages · Slot, Wheel, Cards, Capsule, Race, Cipher</span>
-        <span>crypto.getRandomValues</span>
-      </div>
-    </div>
-  );
 }
 
 function KeyForm({ onDone }: { onDone?: () => void }) {
@@ -94,12 +47,14 @@ function KeyForm({ onDone }: { onDone?: () => void }) {
   const [value, setValue] = useState('');
   const [show, setShow] = useState(false);
   const [persistence, setPersistence] = useState<KeyPersistence>(current);
+  const [ageOk, setAgeOk] = useState(() => isAgeVerified13Plus());
+  const [apiConsent, setApiConsent] = useState(true);
   const trimmed = value.trim();
   const shapeOk = looksLikeApiKey(trimmed);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!trimmed) return;
+    if (!trimmed || !ageOk || !apiConsent) return;
     const ok = await saveKey(trimmed, persistence);
     setValue('');
     if (ok) {
@@ -110,6 +65,8 @@ function KeyForm({ onDone }: { onDone?: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-4" autoComplete="off">
+      <AgeGateInline onVerified={() => setAgeOk(true)} />
+
       <div>
         <label htmlFor="apikey" className="mb-1.5 block text-xs font-normal text-[#525252] dark:text-[#a1a1a6]">
           YouTube Data API v3 key
@@ -152,10 +109,10 @@ function KeyForm({ onDone }: { onDone?: () => void }) {
         <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
-              ['session', 'This tab session only', 'Kept in sessionStorage so refreshes work, cleared when you close this tab'],
-              ['device', 'Remember on this device', 'Saved in localStorage in this browser so it stays ready next time'],
+              ['device', 'Remember on this device', 'Saved in localStorage in this browser so it stays ready next time', true],
+              ['session', 'This tab session only', 'Kept in sessionStorage so refreshes work, cleared when you close this tab', false],
             ] as const
-          ).map(([v, title, desc]) => (
+          ).map(([v, title, desc, isDefault]) => (
             <label
               key={v}
               className={cx(
@@ -166,7 +123,10 @@ function KeyForm({ onDone }: { onDone?: () => void }) {
               )}
             >
               <input type="radio" className="sr-only" name="persistence" checked={persistence === v} onChange={() => setPersistence(v)} />
-              <div className="font-medium text-[#171717] dark:text-[#ededed]">{title}</div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-[#171717] dark:text-[#ededed]">{title}</span>
+                {isDefault && <Badge tone="green">Default</Badge>}
+              </div>
               <div className="mt-1 text-xs leading-5 text-[#525252] dark:text-[#a1a1a6]">{desc}</div>
             </label>
           ))}
@@ -178,8 +138,14 @@ function KeyForm({ onDone }: { onDone?: () => void }) {
         )}
       </fieldset>
 
+      <Checkbox
+        checked={apiConsent}
+        onChange={setApiConsent}
+        label="I consent to my browser connecting directly to Google's YouTube Data API (www.googleapis.com) to verify this key and load video comments."
+      />
+
       <div className="flex flex-wrap gap-2 pt-1">
-        <Button type="submit" variant="primary" size="lg" disabled={!trimmed} loading={status === 'testing'} icon={<KeyRound className="size-4" strokeWidth={1.5} />}>
+        <Button type="submit" variant="primary" size="lg" disabled={!trimmed || !ageOk || !apiConsent} loading={status === 'testing'} icon={<KeyRound className="size-4" strokeWidth={1.5} />}>
           Verify &amp; connect key
         </Button>
         {onDone && (
@@ -192,147 +158,34 @@ function KeyForm({ onDone }: { onDone?: () => void }) {
   );
 }
 
-function BeginnerGuide() {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const referrer = `${origin}/*`;
-  const toast = useStore((s) => s.toast);
-  const [showOptional, setShowOptional] = useState(false);
-
-  const linkBtn = (href: string, text: string) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 font-medium text-[#171717] underline decoration-black/25 underline-offset-2 transition-colors duration-150 hover:decoration-[#c81e1e] dark:text-[#ededed] dark:decoration-white/25 dark:hover:decoration-[#e5484d]"
-    >
-      {text}
-      <ExternalLink className="size-3.5 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
-    </a>
-  );
-
-  return (
-    <div className="space-y-4">
-      <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
-        Google provides a free daily allowance of 10,000 units per project with no credit card required. You only set this up once.
-      </p>
-
-      <ol className="space-y-3">
-        <li className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#f4f4f5] font-mono text-xs tabular-nums text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
-            1
-          </span>
-          <div className="space-y-0.5 text-sm">
-            <div className="font-medium text-[#171717] dark:text-[#ededed]">Create a Google Cloud project</div>
-            <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
-              Open {linkBtn('https://console.cloud.google.com/projectcreate', 'New Project')}, enter a name such as <span className="font-medium">Giveaway</span>, and click Create.
-            </p>
-          </div>
-        </li>
-
-        <li className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#f4f4f5] font-mono text-xs tabular-nums text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
-            2
-          </span>
-          <div className="space-y-0.5 text-sm">
-            <div className="font-medium text-[#171717] dark:text-[#ededed]">Enable YouTube Data API v3</div>
-            <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
-              Open {linkBtn('https://console.cloud.google.com/apis/library/youtube.googleapis.com', 'YouTube Data API v3')} and click Enable.
-            </p>
-          </div>
-        </li>
-
-        <li className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#f4f4f5] font-mono text-xs tabular-nums text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
-            3
-          </span>
-          <div className="space-y-0.5 text-sm">
-            <div className="font-medium text-[#171717] dark:text-[#ededed]">Create and paste your API key</div>
-            <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
-              Open {linkBtn('https://console.cloud.google.com/apis/credentials', 'Credentials')}, choose Create Credentials → API key, and paste the <code className="font-mono text-xs">AIza…</code> string above.
-            </p>
-          </div>
-        </li>
-      </ol>
-
-      <div className="border-t border-black/[0.08] pt-3 dark:border-white/[0.08]">
-        <button
-          type="button"
-          onClick={() => setShowOptional((s) => !s)}
-          className="flex w-full items-center justify-between text-left text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717] dark:text-[#a1a1a6] dark:hover:text-[#ededed]"
-        >
-          <span>Step 4 (optional): Restrict key to this website</span>
-          {showOptional ? <ChevronUp className="size-4" strokeWidth={1.5} /> : <ChevronDown className="size-4" strokeWidth={1.5} />}
-        </button>
-        {showOptional && (
-          <div className="mt-3 space-y-2 rounded-lg bg-[#f4f4f5] p-3.5 text-xs leading-5 text-[#525252] dark:bg-[#232325] dark:text-[#a1a1a6]">
-            <p>In Credentials, open your key, choose Websites under Application restrictions, and add:</p>
-            <div className="flex items-center gap-2">
-              <code className="rounded-[6px] border border-black/[0.08] bg-white px-2.5 py-1 font-mono text-xs text-[#171717] dark:border-white/[0.08] dark:bg-[#141415] dark:text-[#ededed]">
-                {referrer}
-              </code>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<Copy className="size-4" strokeWidth={1.5} />}
-                onClick={() => navigator.clipboard?.writeText(referrer).then(() => toast('success', 'Copied website referrer'))}
-              >
-                Copy
-              </Button>
-            </div>
-            <p>Under API restrictions, select Restrict key → YouTube Data API v3, then save.</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function KeyView() {
   const apiKey = useStore((s) => s.apiKey);
   const persistence = useStore((s) => s.keyPersistence);
   const status = useStore((s) => s.keyStatus);
   const message = useStore((s) => s.keyMessage);
+  const keyCheckedAt = useStore((s) => s.keyCheckedAt);
   const testKey = useStore((s) => s.testKey);
   const removeKey = useStore((s) => s.removeKey);
-  const loadSample = useStore((s) => s.loadSample);
   const setView = useStore((s) => s.setView);
   const units = useStore((s) => s.quota.units);
   const [replacing, setReplacing] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const [externalMedia, setExternalMedia] = useState(() => hasExternalMediaConsent());
 
+  const toggleExternalMedia = (on: boolean) => {
+    setExternalMediaConsent(on);
+    setExternalMedia(on);
+  };
   return (
     <div className="space-y-8">
-      {/* Asymmetric Split Hero: calm text + two actions on left, real product ticket preview on right */}
-      {!apiKey && (
-        <section className="grid items-center gap-8 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12 lg:py-8">
-          <div>
-            <h1 className="text-[36px] leading-[1.08] font-medium tracking-[-0.02em] text-[#171717] sm:text-[48px] dark:text-[#ededed]">
-              Pick verifiable giveaway winners from YouTube comments
-            </h1>
-            <p className="mt-4 max-w-[34rem] text-[16px] leading-7 text-[#525252] dark:text-[#a1a1a6]">
-              Load comments from any YouTube video or Short in your browser, filter duplicate channels or hashtags, and draw winners with a SHA-256 audit log.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button
-                variant="primary"
-                size="lg"
-                icon={<Play className="size-4" strokeWidth={1.5} />}
-                onClick={() => {
-                  loadSample();
-                  setView('draw');
-                }}
-              >
-                Try demo draw
-              </Button>
-              <Button variant="secondary" size="lg" icon={<Upload className="size-4" strokeWidth={1.5} />} onClick={() => setImportOpen(true)}>
-                Upload CSV or JSON
-              </Button>
-            </div>
-          </div>
-
-          <HeroTicketPreview />
-        </section>
-      )}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[28px] leading-[1.15] font-medium text-[#171717] sm:text-[32px] dark:text-[#ededed]">Settings</h1>
+          <p className="mt-1 text-sm text-[#525252] dark:text-[#a1a1a6]">Manage your YouTube Data API v3 key, storage preference, and daily quota</p>
+        </div>
+        <Button variant="secondary" onClick={() => setView('videos')}>
+          Go to videos
+        </Button>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
@@ -349,9 +202,39 @@ export function KeyView() {
           >
             {apiKey && !replacing ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-3 rounded-lg border border-black/[0.08] bg-[#f4f4f5] px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-[#232325]">
-                  <Lock className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
-                  <code className="font-mono text-sm text-[#171717] dark:text-[#ededed]">{maskKey(apiKey)}</code>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-black/[0.08] bg-[#f4f4f5] px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-[#232325]">
+                  <div className="flex items-center gap-3">
+                    <Lock className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
+                    <code className="font-mono text-sm text-[#171717] dark:text-[#ededed]">{maskKey(apiKey)}</code>
+                  </div>
+                  <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                    <span
+                      className={cx(
+                        'size-2 rounded-full',
+                        status === 'valid'
+                          ? 'bg-[#16a34a] dark:bg-[#4cc38a]'
+                          : status === 'quota' || status === 'testing'
+                            ? 'bg-amber-500'
+                            : status === 'invalid' || status === 'error'
+                              ? 'bg-[#dc2626] dark:bg-[#e5484d]'
+                              : 'bg-[#737373] dark:bg-[#85858b]',
+                      )}
+                    />
+                    <span className="text-[#525252] dark:text-[#a1a1a6]">
+                      {status === 'valid'
+                        ? 'Alive'
+                        : status === 'testing'
+                          ? 'Checking…'
+                          : status === 'quota'
+                            ? 'Quota reached'
+                            : status === 'invalid' || status === 'error'
+                              ? 'Inactive'
+                              : 'Unchecked'}
+                      {keyCheckedAt
+                        ? ` · checked ${new Date(keyCheckedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+                        : ''}
+                    </span>
+                  </div>
                 </div>
                 {message && (
                   <Alert tone={status === 'valid' ? 'success' : status === 'quota' ? 'warn' : status === 'testing' ? 'info' : 'error'}>
@@ -363,7 +246,7 @@ export function KeyView() {
                     Continue to videos
                   </Button>
                   <Button onClick={testKey} loading={status === 'testing'} icon={<RefreshCw className="size-4" strokeWidth={1.5} />}>
-                    Test key
+                    Check status
                   </Button>
                   <Button onClick={() => setReplacing(true)} icon={<KeyRound className="size-4" strokeWidth={1.5} />}>
                     Replace
@@ -385,31 +268,15 @@ export function KeyView() {
             )}
           </Card>
 
-          <Card title="How to create a free Google API key" subtitle="Three steps in Google Cloud Console">
-            <BeginnerGuide />
+          <Card
+            title="Beginner step-by-step tutorial: Get a free Google API key"
+            subtitle="Follow the visual screen mockups or watch the HyperFrames video guide"
+          >
+            <ApiKeyTutorial />
           </Card>
         </div>
 
         <aside className="space-y-6">
-          {apiKey && (
-            <Card title="Demo dataset">
-              <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
-                Load 600 synthetic comments across a video and a Short to test your draw stage before going live.
-              </p>
-              <Button
-                className="mt-4 w-full"
-                variant="subtle"
-                icon={<Database className="size-4" strokeWidth={1.5} />}
-                onClick={() => {
-                  loadSample();
-                  setView('draw');
-                }}
-              >
-                Load demo comments
-              </Button>
-            </Card>
-          )}
-
           <Card title="Quota allowance">
             <div className="space-y-2.5 text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
               <p>Each Google Cloud project includes {fmtNum(DAILY_QUOTA_DEFAULT)} units per day — roughly 1,000,000 fetched comments.</p>
@@ -437,6 +304,16 @@ export function KeyView() {
                 </li>
               ))}
             </ul>
+            <div className="mt-4 border-t border-black/[0.08] pt-3.5 dark:border-white/[0.08]">
+              <Checkbox
+                checked={externalMedia}
+                onChange={toggleExternalMedia}
+                label="Load external thumbnails & profile images (i.ytimg.com, Google/Auth0 avatars)"
+              />
+              <p className="mt-1 pl-6 text-xs text-[#737373] dark:text-[#85858b]">
+                Off by default for GDPR privacy so external image CDNs never receive your IP address unless you opt in.
+              </p>
+            </div>
           </Card>
 
           <PromoGamesShowcase compact />
@@ -444,8 +321,6 @@ export function KeyView() {
       </div>
 
       <SupportTipBanner />
-
-      <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }

@@ -3,7 +3,9 @@ import { ClockFading, Download, FolderOpen, LogIn, LogOut, Save, Trash, User } f
 import { useStore } from '../store';
 import { fmtDate } from '../lib/format';
 import { download, stamp } from '../lib/export';
-import { Alert, Badge, Button, Modal, inputCls } from './ui';
+import { Alert, Badge, Button, Checkbox, Modal, inputCls } from './ui';
+import { AgeGateInline } from './AgeGate';
+import { hasExternalMediaConsent, isAgeVerified13Plus } from '../lib/compliance';
 
 export function AccountPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const auth = useStore((s) => s.auth);
@@ -21,6 +23,8 @@ export function AccountPanel({ open, onClose }: { open: boolean; onClose: () => 
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [ageOk, setAgeOk] = useState(() => isAgeVerified13Plus());
+  const [oauthConsent, setOauthConsent] = useState(false);
 
   const onSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,29 +57,46 @@ export function AccountPanel({ open, onClose }: { open: boolean; onClose: () => 
       {!auth.user ? (
         <div className="space-y-4 text-sm">
           <p className="text-[13px] leading-5 text-[#525252] dark:text-[#a1a1a6]">
-            Signing in is optional — guests can use every feature without an account.
+            Signing in is optional — guests can use every feature without an account. This service is not intended for children under 13.
           </p>
+          <AgeGateInline onVerified={() => setAgeOk(true)} />
           <Alert tone="info" title="Identity only — no YouTube scopes">
             Requests <code className="font-mono text-xs">openid</code>, <code className="font-mono text-xs">email</code>, and <code className="font-mono text-xs">profile</code> only. Your YouTube API key stays on your device.
           </Alert>
+          <Checkbox
+            checked={oauthConsent}
+            onChange={setOauthConsent}
+            label={`I am 13 or older and consent to connecting to ${auth.provider === 'auth0' ? 'Auth0' : 'Google'} to authenticate and store my optional saved projects and draw history.`}
+          />
           {auth.provider === 'auth0' && auth.login ? (
-            <Button variant="primary" size="lg" className="w-full" icon={<LogIn className="size-4" strokeWidth={1.5} />} onClick={() => auth.login?.()}>
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full"
+              disabled={!ageOk || !oauthConsent}
+              icon={<LogIn className="size-4" strokeWidth={1.5} />}
+              onClick={() => auth.login?.()}
+            >
               Continue with Auth0
             </Button>
-          ) : (
+          ) : ageOk && oauthConsent ? (
             <a
-              href="/api/auth/login"
+              href="/api/auth/login?age_verified=1"
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#c81e1e] px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#b01a1a] dark:bg-[#ededed] dark:text-[#141415] dark:hover:bg-white"
             >
               <LogIn className="size-4" strokeWidth={1.5} /> Continue with Google
             </a>
+          ) : (
+            <Button variant="primary" size="lg" className="w-full" disabled icon={<LogIn className="size-4" strokeWidth={1.5} />}>
+              Continue with Google
+            </Button>
           )}
         </div>
       ) : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-[#fafafa] p-3.5 dark:border-white/[0.08] dark:bg-[#141415]">
             <div className="flex items-center gap-3">
-              {auth.user.picture ? (
+              {auth.user.picture && hasExternalMediaConsent() ? (
                 <img src={auth.user.picture} alt="" className="size-9 rounded-full" referrerPolicy="no-referrer" />
               ) : (
                 <div className="flex size-9 items-center justify-center rounded-full bg-[#f4f4f5] dark:bg-[#232325]">

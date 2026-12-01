@@ -52,30 +52,98 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "YouTube Comment Picker",
-        "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Web",
-        "description": "Free, cryptographically fair random comment picker for YouTube Videos and Shorts with filtering, live-stream draw animations, analytics, and CSV/JSON/ZIP export.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "creator": {
-          "@type": "Organization",
-          "name": "ChiProjects",
-          "sameAs": [
-            "https://wheel.chiprojects.com/",
-            "https://ducks.chiprojects.com/"
-          ]
-        },
-        "featureList": [
-          "YouTube Video and Shorts comment loading",
-          "Duplicate commenter removal and hashtag filtering",
-          "6 animated draw modes including Fortune Wheel, Slot Drum, Capsule Drop, and Finalist Race",
-          "Cryptographically secure random draw with SHA-256 verifiable audit log",
-          "CSV, JSON, and ZIP export"
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "YouTube Comment Picker",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web",
+            "description": "Free, cryptographically fair random comment picker for YouTube Videos and Shorts with unique author filtering, reply toggles, text search, before/after date cutoffs, live-stream draw animations, analytics, and CSV/JSON/ZIP export.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "creator": {
+              "@type": "Organization",
+              "name": "ChiProjects",
+              "sameAs": [
+                "https://wheel.chiprojects.com/",
+                "https://ducks.chiprojects.com/"
+              ]
+            },
+            "featureList": [
+              "Unique authors filter (one entry per channel, no duplicate users)",
+              "Include replies or restrict to top-level YouTube comments",
+              "Select up to 100 winners and alternates in one draw",
+              "Text search and blocked word filters with hashtag, link, and emoji support",
+              "Before date and after date giveaway cutoff filters",
+              "6 animated draw modes including Fortune Wheel, Slot Drum, Capsule Drop, and Finalist Race",
+              "Cryptographically secure random draw with SHA-256 verifiable audit log",
+              "Comment finder, engagement timeline, top hashtags, and CSV/JSON/ZIP export"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is the YouTube comment picker free?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. YouTube Comment Picker is free to use. There is no charge to connect your free Google Cloud API key, load video or Shorts comments, remove duplicate authors, apply keyword or date filters, or draw winners. No credit card and no sign-up are required."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I use the comment picker without signing up?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Everything runs in your browser without creating an account. Simply connect your own free YouTube Data API v3 key or upload a CSV or JSON comment file to start picking winners."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does the Random Comment Picker support YouTube Shorts?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Paste any YouTube Short link (youtube.com/shorts/...), standard watch URL, youtu.be share link, or 11-character video ID. You can even combine a full-length video and a Short into one giveaway pool."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I filter out duplicate users?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. The One entry per channel (Unique authors) rule is enabled by default in Standard giveaway mode, keeping only the earliest qualifying comment from each YouTube channel ID so repeat comments do not add extra odds."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is it truly random?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Every draw uses your browser's Web Crypto CSPRNG (crypto.getRandomValues) with rejection sampling to eliminate modulo bias and Fisher-Yates shuffling. Each draw also generates a downloadable JSON audit log with a SHA-256 fingerprint of the eligible pool."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it support comments with emojis?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Comments and author names are processed in full UTF-8 Unicode, so emojis work in comment text, required keyword filters, live draw animations, and Excel-compatible CSV exports."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I export all comments and winners for an audit record?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. After loading comments or completing a draw, open the Export step to download winners, filtered comments, all loaded comments, the cryptographic JSON audit log, or a combined ZIP archive."
+                }
+              }
+            ]
+          }
         ]
       }
     </script>

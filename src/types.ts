@@ -41,7 +41,7 @@ export interface VideoInfo {
   commentCount: number | null; // null when hidden / disabled
   viewCount: number | null;
   likeCount: number | null;
-  source: 'youtube' | 'import' | 'sample';
+  source: 'youtube' | 'import';
 }
 
 export type VideoFetchStatus =

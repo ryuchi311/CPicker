@@ -53,7 +53,6 @@ c:\CPicker\
     │   ├── zip.ts             # Dependency-free ZIP writer (STORE + CRC-32)
     │   ├── export.ts          # CSV, JSON, multi-video JSON, ZIP + summary.md generator
     │   ├── importer.ts        # CSV/JSON import + column auto-mapping
-    │   ├── sample.ts          # Built-in synthetic sample dataset (no API key needed)
     │   ├── api.ts             # Optional backend API client
     │   └── *.test.ts          # Vitest unit tests (filters, picker, youtube)
     └── components/
@@ -77,7 +76,7 @@ c:\CPicker\
 ## 3. Core Flows & Entry Model
 
 ### Entry Model (`src/types.ts`)
-Every fetched, imported, or sample comment/reply is normalized to:
+Every fetched or imported comment/reply is normalized to:
 `id`, `videoId`, `type` (`comment | reply`), `authorName`, `authorChannelId`, `text`, `publishedAt`, `likeCount`, `replyCount`, `parentId`, `commentUrl`.
 
 ### Filter Pipeline (`src/lib/filters.ts`)

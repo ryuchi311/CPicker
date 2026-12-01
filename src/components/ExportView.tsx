@@ -53,7 +53,7 @@ export function ExportView() {
           </Button>
         }
       >
-        Load comments from YouTube, upload a file, or use the demo dataset first
+        Load comments from YouTube or upload a CSV or JSON file first
       </EmptyState>
     );
   }

@@ -1211,7 +1211,7 @@ export function DrawView() {
           </Button>
         }
       >
-        Load comments from YouTube, upload a file, or try the demo dataset before running a draw
+        Load comments from YouTube or upload a CSV or JSON file before running a draw
       </EmptyState>
     );
   }

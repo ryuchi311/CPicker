@@ -1,11 +1,11 @@
 /**
  * API key storage.
- * - "This session only" (default): kept in sessionStorage for this tab (with
+ * - "Remember on this device" (default): saved in localStorage so it stays ready
+ *   next time. Readable by any script running on this origin — which is why the
+ *   app ships a strict CSP and no third-party scripts.
+ * - "This tab session only": kept in sessionStorage for this tab (with
  *   in-memory fallback). Survives page refresh (F5), cleared automatically when
  *   the tab/browser closes.
- * - "Remember on this device": localStorage. Readable by any script running on
- *   this origin — which is why the app ships a strict CSP and no third-party
- *   scripts.
  * The key is never synced to the backend, never put in URLs, exports, audit
  * logs or error reports.
  */

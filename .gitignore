@@ -9,3 +9,5 @@ dist
 *.tsbuildinfo
 .DS_Store
 coverage
+.hyperframes
+renders

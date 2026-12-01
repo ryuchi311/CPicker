@@ -1,13 +1,14 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Auth0Provider, useAuth0 } from '@auth0/auth0-react';
 import { useStore } from '../store';
+import { grantAuth0Consent, hasAuth0Consent } from '../lib/compliance';
 
 const domain = import.meta.env.VITE_AUTH0_DOMAIN as string | undefined;
 const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID as string | undefined;
 
 export const isAuth0Enabled = Boolean(domain && clientId);
 
-function SyncAuth0() {
+function SyncAuth0({ autoLogin }: { autoLogin: boolean }) {
   const { isAuthenticated, isLoading, user, loginWithRedirect, logout } = useAuth0();
   const setAuth0 = useStore((s) => s.setAuth0);
 
@@ -27,18 +28,46 @@ function SyncAuth0() {
       login: () => loginWithRedirect(),
       logout: () => logout({ logoutParams: { returnTo: window.location.origin } }),
     });
-  }, [isAuthenticated, isLoading, user, loginWithRedirect, logout, setAuth0]);
+    if (autoLogin && !isAuthenticated) {
+      void loginWithRedirect();
+    }
+  }, [autoLogin, isAuthenticated, isLoading, user, loginWithRedirect, logout, setAuth0]);
 
   return null;
 }
 
 /**
- * Wraps the app in Auth0Provider when VITE_AUTH0_DOMAIN and VITE_AUTH0_CLIENT_ID
- * are configured. Otherwise renders children directly so guest mode works with
- * zero configuration.
+ * GDPR-compliant Auth0 wrapper:
+ * Never contacts *.auth0.com on initial page load unless the user is returning
+ * from an OAuth callback (`code` & `state` in URL) or explicitly consented to
+ * sign in during this session.
  */
 export function OptionalAuth0Provider({ children }: { children: ReactNode }) {
-  if (!domain || !clientId) return <>{children}</>;
+  const isOAuthCallback =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('code') &&
+    new URLSearchParams(window.location.search).has('state');
+
+  const [consented, setConsented] = useState(() => isOAuthCallback || hasAuth0Consent());
+  const [pendingLogin, setPendingLogin] = useState(false);
+  const setAuth0 = useStore((s) => s.setAuth0);
+
+  useEffect(() => {
+    if (!domain || !clientId || consented) return;
+    setAuth0({
+      enabled: true,
+      user: null,
+      login: () => {
+        grantAuth0Consent();
+        setPendingLogin(true);
+        setConsented(true);
+      },
+      logout: () => undefined,
+    });
+  }, [consented, setAuth0]);
+
+  if (!domain || !clientId || !consented) return <>{children}</>;
+
   return (
     <Auth0Provider
       domain={domain}
@@ -49,7 +78,7 @@ export function OptionalAuth0Provider({ children }: { children: ReactNode }) {
       }}
       cacheLocation="memory"
     >
-      <SyncAuth0 />
+      <SyncAuth0 autoLogin={pendingLogin} />
       {children}
     </Auth0Provider>
   );

@@ -6,6 +6,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!isAuthConfigured(env)) return json({ error: 'Google login is not configured.' }, 503);
 
   const url = new URL(request.url);
+  if (url.searchParams.get('age_verified') !== '1') {
+    return json({ error: 'Age verification (13+) is required before signing in.' }, 403);
+  }
   const state = crypto.randomUUID();
   const redirectUri = `${url.origin}/api/auth/callback`;
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');

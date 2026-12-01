@@ -7,7 +7,6 @@ import { loadQuota, pacificDate, saveQuota, type QuotaState } from './lib/quota'
 import { DEFAULT_EXPORT_COLUMNS } from './lib/export';
 import type { DrawState } from './lib/picker';
 import * as api from './lib/api';
-import { buildSampleDataset } from './lib/sample';
 import { clearCachedComments, loadCachedComments, loadWorkspaceMeta, saveCachedComments, saveWorkspaceMeta } from './lib/workspaceStorage';
 
 export type View = 'key' | 'videos' | 'analyze' | 'draw' | 'export';
@@ -15,6 +14,7 @@ export type KeyStatus = 'none' | 'untested' | 'testing' | 'valid' | 'invalid' | 
 
 export interface FetchOptions {
   includeReplies: boolean;
+  includeRepliesCustomized?: boolean;
   cap: number;
   order: 'time' | 'relevance';
 }
@@ -57,6 +57,7 @@ interface State {
   keyPersistence: KeyPersistence;
   keyStatus: KeyStatus;
   keyMessage: string;
+  keyCheckedAt: number | null;
   quota: QuotaState;
   // data
   videos: VideoInfo[];
@@ -100,13 +101,12 @@ interface Actions {
   addQuota: (units: number) => void;
   client: () => YouTubeClient | null;
   // videos
-  previewVideos: (refs: ParsedVideoRef[]) => Promise<void>;
+  previewVideos: (refs: ParsedVideoRef[]) => Promise<VideoInfo[]>;
   removeVideo: (id: string) => void;
   setFetchOptions: (o: Partial<FetchOptions>) => void;
-  fetchAll: () => Promise<void>;
+  fetchAll: (onlyVideoIds?: string[]) => Promise<void>;
   cancelFetch: () => void;
   importData: (videos: VideoInfo[], entries: Entry[], replace: boolean) => void;
-  loadSample: () => void;
   clearData: () => void;
   // filters
   setFilters: (f: Partial<Filters>) => void;
@@ -152,14 +152,20 @@ export const useStore = create<State & Actions>()((set, get) => {
     if (get().auth.user) api.saveRemote({ settings: s }).catch(() => undefined);
   };
 
-  const defaultView: View = initialMeta?.view && (stored || (initialMeta.videos?.length ?? 0) > 0) ? initialMeta.view : stored ? 'videos' : 'key';
+  const defaultView: View =
+    initialMeta?.view && initialMeta.view !== 'key'
+      ? initialMeta.view
+      : stored?.key
+        ? 'videos'
+        : 'key';
 
   return {
     view: defaultView,
     apiKey: stored?.key ?? null,
-    keyPersistence: stored?.persistence ?? 'session',
+    keyPersistence: stored?.persistence ?? 'device',
     keyStatus: stored ? 'untested' : 'none',
     keyMessage: '',
+    keyCheckedAt: null,
     quota: loadQuota(),
     videos: initialMeta?.videos ?? [],
     entries: [],
@@ -167,7 +173,12 @@ export const useStore = create<State & Actions>()((set, get) => {
     fetching: false,
     previewing: false,
     previewError: null,
-    fetchOptions: initialMeta?.fetchOptions ?? { includeReplies: true, cap: 5000, order: 'time' },
+    fetchOptions: {
+      includeReplies: initialMeta?.fetchOptions?.includeRepliesCustomized ? Boolean(initialMeta.fetchOptions.includeReplies) : false,
+      includeRepliesCustomized: Boolean(initialMeta?.fetchOptions?.includeRepliesCustomized),
+      cap: initialMeta?.fetchOptions?.cap ?? 5000,
+      order: initialMeta?.fetchOptions?.order ?? 'time',
+    },
     filters: initialMeta?.filters ?? { ...DEFAULT_FILTERS },
     excludedIds: new Set(initialMeta?.excludedIds ?? []),
     selectedIds: new Set(),
@@ -203,7 +214,7 @@ export const useStore = create<State & Actions>()((set, get) => {
     saveKey: async (key, persistence) => {
       const k = key.trim();
       storeKey(k, persistence);
-      set({ apiKey: k, keyPersistence: persistence, keyStatus: 'untested', keyMessage: '' });
+      set({ apiKey: k, keyPersistence: persistence, keyStatus: 'untested', keyMessage: '', keyCheckedAt: null });
       await get().testKey();
       return get().keyStatus === 'valid' || get().keyStatus === 'quota';
     },
@@ -213,39 +224,57 @@ export const useStore = create<State & Actions>()((set, get) => {
       set({ keyStatus: 'testing', keyMessage: '' });
       try {
         await c.testKey();
-        set({ keyStatus: 'valid', keyMessage: 'Key works. YouTube Data API v3 is enabled.' });
+        set({ keyStatus: 'valid', keyMessage: 'API key is alive and YouTube Data API v3 is responding.', keyCheckedAt: Date.now() });
       } catch (e) {
         const err = e as YouTubeApiError;
         const status: KeyStatus = err.kind === 'quotaExceeded' ? 'quota' : err.kind === 'keyInvalid' ? 'invalid' : 'error';
-        set({ keyStatus: status, keyMessage: err.message ?? FRIENDLY_ERRORS.unknown });
+        set((s) => ({
+          keyStatus: status,
+          keyMessage: err.message ?? FRIENDLY_ERRORS.unknown,
+          keyCheckedAt: Date.now(),
+          view: status === 'invalid' || status === 'error' ? 'key' : s.view,
+        }));
       }
     },
     removeKey: () => {
       clearKey();
       abortCtl?.abort();
-      set({ apiKey: null, keyStatus: 'none', keyMessage: '', keyPersistence: 'session' });
+      set({ apiKey: null, keyStatus: 'none', keyMessage: '', keyCheckedAt: null, keyPersistence: 'device', view: 'key' });
     },
 
     /* ---------------- videos ---------------- */
     previewVideos: async (refs) => {
       const c = get().client();
       if (!c) {
-        set({ previewError: 'Add your YouTube API key first.' });
-        return;
+        set({ view: 'key', previewError: null });
+        get().toast('info', 'Connect your YouTube API key in Settings first');
+        return [];
       }
       const existing = new Set(get().videos.map((v) => v.id));
       const todo = refs.filter((r) => !existing.has(r.id));
-      if (!todo.length) return;
+      if (!todo.length) {
+        return get().videos.filter((v) => refs.some((r) => r.id === v.id));
+      }
       set({ previewing: true, previewError: null });
       try {
         const { videos, missing } = await c.getVideos(todo);
         set((s) => ({
+          keyStatus: 'valid',
+          keyCheckedAt: Date.now(),
           videos: [...s.videos, ...videos],
           fetchStatus: { ...s.fetchStatus, ...Object.fromEntries(videos.map((v) => [v.id, { state: 'idle' } as VideoFetchStatus])) },
           previewError: missing.length ? `Not found (private, deleted or wrong ID): ${missing.join(', ')}` : null,
         }));
+        return videos;
       } catch (e) {
+        const err = e as YouTubeApiError;
+        if (err.kind === 'keyInvalid' || err.kind === 'apiNotEnabled' || err.kind === 'referrerBlocked') {
+          set({ keyStatus: err.kind === 'keyInvalid' ? 'invalid' : 'error', keyMessage: err.message, keyCheckedAt: Date.now(), view: 'key' });
+        } else if (err.kind === 'quotaExceeded') {
+          set({ keyStatus: 'quota', keyMessage: err.message, keyCheckedAt: Date.now() });
+        }
         set({ previewError: (e as Error).message });
+        return [];
       } finally {
         set({ previewing: false });
       }
@@ -262,12 +291,24 @@ export const useStore = create<State & Actions>()((set, get) => {
           draw: null,
         };
       }),
-    setFetchOptions: (o) => set((s) => ({ fetchOptions: { ...s.fetchOptions, ...o } })),
-    fetchAll: async () => {
+    setFetchOptions: (o) =>
+      set((s) => ({
+        fetchOptions: {
+          ...s.fetchOptions,
+          ...o,
+          includeRepliesCustomized: 'includeReplies' in o ? true : s.fetchOptions.includeRepliesCustomized,
+        },
+      })),
+    fetchAll: async (onlyVideoIds) => {
       const c = get().client();
-      if (!c) return;
+      if (!c) {
+        set({ view: 'key' });
+        get().toast('info', 'Connect your YouTube API key in Settings first');
+        return;
+      }
       const { fetchOptions } = get();
-      const targets = get().videos.filter((v) => v.source === 'youtube');
+      const filterSet = onlyVideoIds?.length ? new Set(onlyVideoIds) : null;
+      const targets = get().videos.filter((v) => v.source === 'youtube' && (!filterSet || filterSet.has(v.id)));
       abortCtl = new AbortController();
       const signal = abortCtl.signal;
       set({ fetching: true, draw: null });
@@ -291,6 +332,8 @@ export const useStore = create<State & Actions>()((set, get) => {
             },
           });
           set((s) => ({
+            keyStatus: 'valid',
+            keyCheckedAt: Date.now(),
             entries: [...s.entries, ...entries],
             fetchStatus: { ...s.fetchStatus, [v.id]: { state: 'done', fetched: entries.filter((e) => e.type === 'comment').length, truncated } },
           }));
@@ -305,7 +348,13 @@ export const useStore = create<State & Actions>()((set, get) => {
               [v.id]: err.kind === 'cancelled' ? { state: 'cancelled', fetched } : { state: 'error', message: err.message, fetched },
             },
           }));
-          if (err.kind === 'quotaExceeded' || err.kind === 'keyInvalid' || err.kind === 'apiNotEnabled' || err.kind === 'referrerBlocked') {
+          if (err.kind === 'quotaExceeded') {
+            set({ keyStatus: 'quota', keyMessage: err.message, keyCheckedAt: Date.now() });
+            get().toast('error', err.message);
+            break;
+          }
+          if (err.kind === 'keyInvalid' || err.kind === 'apiNotEnabled' || err.kind === 'referrerBlocked') {
+            set({ keyStatus: err.kind === 'keyInvalid' ? 'invalid' : 'error', keyMessage: err.message, keyCheckedAt: Date.now(), view: 'key' });
             get().toast('error', err.message);
             break;
           }
@@ -340,11 +389,6 @@ export const useStore = create<State & Actions>()((set, get) => {
           draw: null,
         };
       }),
-    loadSample: () => {
-      const { videos, entries } = buildSampleDataset();
-      get().importData(videos, entries, true);
-      get().toast('success', `Loaded sample dataset: ${entries.length} fictional entries across ${videos.length} videos.`);
-    },
     clearData: () => {
       abortCtl?.abort();
       hydratedComments = true;
@@ -485,8 +529,11 @@ let hydratedComments = false;
 
 if (typeof window !== 'undefined') {
   void loadCachedComments().then((cached) => {
-    if (cached && useStore.getState().entries.length === 0) {
-      useStore.setState({ entries: cached.entries, fetchStatus: cached.fetchStatus });
+    const allowedVideoIds = new Set(useStore.getState().videos.map((v) => v.id));
+    if (cached && useStore.getState().entries.length === 0 && allowedVideoIds.size > 0) {
+      const entries = cached.entries.filter((e) => allowedVideoIds.has(e.videoId));
+      const fetchStatus = Object.fromEntries(Object.entries(cached.fetchStatus).filter(([vid]) => allowedVideoIds.has(vid)));
+      useStore.setState({ entries, fetchStatus });
     }
     hydratedComments = true;
   });

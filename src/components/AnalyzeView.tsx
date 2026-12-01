@@ -270,7 +270,7 @@ export function AnalyzeView() {
           </Button>
         }
       >
-        Load comments from YouTube, upload a file, or use the demo dataset first
+        Load comments from YouTube or upload a CSV or JSON file first
       </EmptyState>
     );
   }
@@ -489,10 +489,10 @@ export function AnalyzeView() {
                   </Field>
                   {filters.timePreset === 'custom' && (
                     <div className="grid gap-2">
-                      <Field label="Start">
+                      <Field label="After date">
                         <input type="datetime-local" className={inputCls} value={toLocalInput(filters.start)} onChange={(e) => setFilters({ start: fromLocalInput(e.target.value) })} />
                       </Field>
-                      <Field label="End">
+                      <Field label="Before date">
                         <input type="datetime-local" className={inputCls} value={toLocalInput(filters.end)} onChange={(e) => setFilters({ end: fromLocalInput(e.target.value) })} />
                       </Field>
                     </div>

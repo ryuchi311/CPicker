@@ -107,6 +107,10 @@ export async function readSession(request: Request, env: Env): Promise<SessionUs
   if (!env.SESSION_SECRET) return null;
   const user = await verifyToken<SessionUser>(getCookie(request, SESSION_COOKIE), env.SESSION_SECRET);
   if (!user || user.exp < Date.now()) return null;
+  if (env.YCP_DATA) {
+    const banned = await env.YCP_DATA.get(`ban:${user.sub}`);
+    if (banned) return null;
+  }
   return user;
 }
 

@@ -24,7 +24,7 @@ export interface WorkspaceMeta {
   savedAt: number;
   view: PersistedView;
   videos: VideoInfo[];
-  fetchOptions: { includeReplies: boolean; cap: number; order: 'time' | 'relevance' };
+  fetchOptions: { includeReplies: boolean; includeRepliesCustomized?: boolean; cap: number; order: 'time' | 'relevance' };
   filters: Filters;
   excludedIds: string[];
   drawConfig: DrawConfig;
@@ -46,9 +46,14 @@ export function loadWorkspaceMeta(): Partial<WorkspaceMeta> | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<WorkspaceMeta>;
     const expired = typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt > COMMENTS_TTL_MS;
+    const validVideos = expired
+      ? []
+      : Array.isArray(parsed.videos)
+        ? parsed.videos.filter((v) => (v as { source?: string }).source !== 'sample')
+        : [];
     return {
       view: parsed.view && VALID_VIEWS.includes(parsed.view) ? parsed.view : undefined,
-      videos: expired ? [] : Array.isArray(parsed.videos) ? parsed.videos : [],
+      videos: validVideos,
       fetchOptions: parsed.fetchOptions,
       filters: parsed.filters ? { ...DEFAULT_FILTERS, ...parsed.filters } : undefined,
       excludedIds: expired ? [] : Array.isArray(parsed.excludedIds) ? parsed.excludedIds : [],

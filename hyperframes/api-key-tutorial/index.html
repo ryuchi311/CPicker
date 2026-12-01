@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #141415;
+        --surface: #1d1d20;
+        --card: #ffffff;
+        --ink: #ededed;
+        --muted: #a1a1a6;
+        --dark-ink: #171717;
+        --dark-muted: #525252;
+        --accent: #e5484d;
+        --gcloud: #1a73e8;
+        --green: #16a34a;
+        --font-sans: Inter, Arial, sans-serif;
+        --font-mono: Consolas, monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        background: var(--bg);
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+
+      .scene-stage {
+        width: 100%;
+        height: 100%;
+        padding: 110px 192px;
+        display: grid;
+        grid-template-columns: 620px 1fr;
+        gap: 72px;
+        align-items: center;
+      }
+
+      .step-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        background: #232327;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+        padding: 10px 18px;
+        font-size: 22px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .step-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      .scene-title {
+        margin-top: 28px;
+        font-size: 54px;
+        line-height: 1.12;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .scene-desc {
+        margin-top: 22px;
+        font-size: 27px;
+        line-height: 1.48;
+        color: var(--muted);
+      }
+
+      .url-badge {
+        margin-top: 32px;
+        display: inline-block;
+        background: #1c1c1f;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        padding: 12px 18px;
+        font-family: var(--font-mono);
+        font-size: 20px;
+        color: #d4d4d8;
+      }
+
+      /* Browser Window Mockup */
+      .browser {
+        position: relative;
+        background: #f4f4f6;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+        color: var(--dark-ink);
+        min-height: 560px;
+      }
+
+      .browser-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #ffffff;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        padding: 18px 26px;
+      }
+
+      .browser-dots {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .b-dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 999px;
+        background: #d4d4d8;
+      }
+
+      .browser-brand {
+        margin-left: 14px;
+        font-size: 20px;
+        font-weight: 600;
+        color: #202124;
+      }
+
+      .proj-selector {
+        background: #f8f9fa;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        padding: 6px 14px;
+        font-family: var(--font-mono);
+        font-size: 17px;
+        color: #3c4043;
+      }
+
+      .browser-body {
+        padding: 40px;
+      }
+
+      .mock-card {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.09);
+        border-radius: 16px;
+        padding: 34px;
+      }
+
+      .mock-h {
+        font-size: 30px;
+        font-weight: 600;
+        color: #202124;
+      }
+
+      .mock-sub {
+        margin-top: 8px;
+        font-size: 19px;
+        color: #5f6368;
+      }
+
+      .field-label {
+        margin-top: 26px;
+        margin-bottom: 10px;
+        font-size: 18px;
+        font-weight: 500;
+        color: #3c4043;
+      }
+
+      .field-box {
+        height: 56px;
+        border-radius: 10px;
+        border: 2px solid #1a73e8;
+        background: #ffffff;
+        padding: 0 18px;
+        display: flex;
+        align-items: center;
+        font-family: var(--font-mono);
+        font-size: 22px;
+        color: #171717;
+      }
+
+      .field-muted {
+        border: 1px solid #dadce0;
+        background: #f8f9fa;
+        color: #70757a;
+        font-family: var(--font-sans);
+        font-size: 19px;
+      }
+
+      .g-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 54px;
+        padding: 0 30px;
+        border-radius: 10px;
+        background: var(--gcloud);
+        color: #ffffff;
+        font-size: 21px;
+        font-weight: 600;
+      }
+
+      .app-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 54px;
+        padding: 0 30px;
+        border-radius: 10px;
+        background: #c81e1e;
+        color: #ffffff;
+        font-size: 21px;
+        font-weight: 600;
+      }
+
+      .status-ok {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: #dcfce7;
+        color: #15803d;
+        border-radius: 999px;
+        padding: 8px 18px;
+        font-size: 19px;
+        font-weight: 600;
+      }
+
+      /* Pointer cursor */
+      .cursor-wrap {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 30;
+        pointer-events: none;
+      }
+
+      .click-ring {
+        position: absolute;
+        top: -16px;
+        left: -16px;
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        border: 3px solid var(--accent);
+        opacity: 0;
+      }
+
+      /* Bottom progress bar */
+      .progress-track {
+        position: absolute;
+        left: 192px;
+        right: 192px;
+        bottom: 54px;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+        z-index: 40;
+      }
+
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        background: var(--accent);
+        transform-origin: left center;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="24"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- SCENE 1: Create Google Cloud Project (0s - 6s) -->
+      <div id="scene1" class="clip" data-start="0" data-duration="6" data-track-index="0">
+        <div id="s1-inner" class="scene-stage">
+          <div>
+            <div class="step-pill"><span class="step-dot"></span><span>Step 1 of 4 · Free setup</span></div>
+            <h1 class="scene-title">Create a Google Cloud project</h1>
+            <p class="scene-desc">
+              Open New Project, type Giveaway, and click the blue Create button. No credit card needed.
+            </p>
+            <div class="url-badge">console.cloud.google.com/projectcreate</div>
+          </div>
+
+          <div class="browser" data-layout-allow-overlap>
+            <div class="browser-bar">
+              <div class="browser-dots">
+                <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                <span class="browser-brand">Google Cloud</span>
+              </div>
+              <span class="proj-selector">Select a project ▾</span>
+            </div>
+            <div class="browser-body">
+              <div class="mock-card">
+                <div class="mock-h">New Project</div>
+                <div class="mock-sub">Free daily quota · 10,000 units per day</div>
+                <div class="field-label">Project name *</div>
+                <div class="field-box"><span id="s1-typed">Giveaway</span></div>
+                <div class="field-label">Location</div>
+                <div class="field-box field-muted">No organization (leave as default)</div>
+                <div style="margin-top: 28px; display: flex; align-items: center; gap: 20px">
+                  <div id="s1-btn" class="g-btn">Create</div>
+                  <span style="font-size: 19px; color: #5f6368">Cancel</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="cursor1" class="cursor-wrap">
+              <div id="ring1" class="click-ring"></div>
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="#171717" stroke="#ffffff" stroke-width="1.8">
+                <path d="M4 3l16 7-7 2-2 7L4 3z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 2: Enable YouTube Data API v3 (6s - 12s) -->
+      <div id="scene2" class="clip" data-start="6" data-duration="6" data-track-index="0">
+        <div id="s2-inner" class="scene-stage">
+          <div>
+            <div class="step-pill"><span class="step-dot"></span><span>Step 2 of 4 · Turn on API</span></div>
+            <h1 class="scene-title">Enable YouTube Data API v3</h1>
+            <p class="scene-desc">
+              Open the YouTube Data API v3 page and click the blue Enable button.
+            </p>
+            <div class="url-badge">apis/library/youtube.googleapis.com</div>
+          </div>
+
+          <div class="browser" data-layout-allow-overlap>
+            <div class="browser-bar">
+              <div class="browser-dots">
+                <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                <span class="browser-brand">Google Cloud</span>
+              </div>
+              <span class="proj-selector">Giveaway ▾</span>
+            </div>
+            <div class="browser-body">
+              <div class="mock-card">
+                <div style="display: flex; align-items: center; gap: 20px">
+                  <div
+                    style="
+                      width: 68px;
+                      height: 68px;
+                      border-radius: 16px;
+                      background: #fee2e2;
+                      color: #c81e1e;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      font-size: 30px;
+                      font-weight: 700;
+                    "
+                  >
+                    YT
+                  </div>
+                  <div>
+                    <div class="mock-h">YouTube Data API v3</div>
+                    <div class="mock-sub">Google · Public video &amp; comment threads API</div>
+                  </div>
+                </div>
+                <p style="margin-top: 24px; font-size: 20px; line-height: 1.5; color: #3c4043">
+                  Retrieves public YouTube video details, Shorts metadata, and comment threads directly in your browser.
+                </p>
+                <div style="margin-top: 32px; display: flex; align-items: center; gap: 20px">
+                  <div id="s2-btn" class="g-btn">Enable</div>
+                  <div id="s2-ok" class="status-ok" style="opacity: 0">✓ API Enabled</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="cursor2" class="cursor-wrap">
+              <div id="ring2" class="click-ring"></div>
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="#171717" stroke="#ffffff" stroke-width="1.8">
+                <path d="M4 3l16 7-7 2-2 7L4 3z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 3: Create & Copy API Key (12s - 18s) -->
+      <div id="scene3" class="clip" data-start="12" data-duration="6" data-track-index="0">
+        <div id="s3-inner" class="scene-stage">
+          <div>
+            <div class="step-pill"><span class="step-dot"></span><span>Step 3 of 4 · Get your key</span></div>
+            <h1 class="scene-title">Click + Create credentials → API key</h1>
+            <p class="scene-desc">
+              Open Credentials, click + Create credentials → API key, then click Copy key.
+            </p>
+            <div class="url-badge">console.cloud.google.com/apis/credentials</div>
+          </div>
+
+          <div class="browser" data-layout-allow-overlap>
+            <div class="browser-bar">
+              <div class="browser-dots">
+                <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                <span class="browser-brand">APIs &amp; Services · Credentials</span>
+              </div>
+              <span class="proj-selector">Giveaway ▾</span>
+            </div>
+            <div class="browser-body">
+              <div class="mock-card" style="padding: 26px">
+                <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid #e5e7eb">
+                  <span style="font-size: 22px; font-weight: 600">Credentials</span>
+                  <span style="background: #e8f0fe; color: #1a73e8; border: 1px solid #1a73e8; padding: 10px 18px; border-radius: 8px; font-size: 18px; font-weight: 600">
+                    + Create credentials
+                  </span>
+                </div>
+
+                <div id="s3-modal" style="margin-top: 24px; background: #f8f9fa; border: 1px solid #dadce0; border-radius: 14px; padding: 24px">
+                  <div style="font-size: 22px; font-weight: 600; color: #202124">API key created</div>
+                  <div style="margin-top: 8px; font-size: 17px; color: #5f6368">Copy your 39-character key starting with AIza:</div>
+                  <div
+                    style="
+                      margin-top: 16px;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      background: #ffffff;
+                      border: 1px solid #dadce0;
+                      border-radius: 10px;
+                      padding: 14px 18px;
+                    "
+                  >
+                    <span style="font-family: var(--font-mono); font-size: 20px; color: #171717">AIzaSyD9exampleKeyString7xQ2m</span>
+                    <span id="s3-copy" style="background: #c81e1e; color: #ffffff; padding: 8px 18px; border-radius: 8px; font-size: 17px; font-weight: 600">
+                      Copy key
+                    </span>
+                  </div>
+                  <div id="s3-copied" style="margin-top: 14px; font-size: 18px; font-weight: 600; color: #15803d; opacity: 0">
+                    ✓ Key copied to clipboard
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="cursor3" class="cursor-wrap">
+              <div id="ring3" class="click-ring"></div>
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="#171717" stroke="#ffffff" stroke-width="1.8">
+                <path d="M4 3l16 7-7 2-2 7L4 3z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 4: Paste & Connect in Comment Picker (18s - 24s) -->
+      <div id="scene4" class="clip" data-start="18" data-duration="6" data-track-index="0">
+        <div id="s4-inner" class="scene-stage">
+          <div>
+            <div class="step-pill"><span class="step-dot"></span><span>Step 4 of 4 · Ready to draw</span></div>
+            <h1 class="scene-title">Paste your key &amp; connect</h1>
+            <p class="scene-desc">
+              Paste your AIza… key in Settings and click Verify &amp; connect key.
+            </p>
+            <div class="url-badge">Settings → Verify &amp; connect key</div>
+          </div>
+
+          <div class="browser" data-layout-allow-overlap>
+            <div class="browser-bar">
+              <div class="browser-dots">
+                <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                <span class="browser-brand">YouTube Comment Picker · Settings</span>
+              </div>
+              <span id="s4-pill" class="status-ok" style="opacity: 0">● Alive · Connected</span>
+            </div>
+            <div class="browser-body">
+              <div class="mock-card">
+                <div class="mock-h">Connect your YouTube API key</div>
+                <div class="mock-sub">Saved locally in this browser · Never sent to our server</div>
+                <div class="field-label">YouTube Data API v3 key</div>
+                <div class="field-box" style="border-color: #16a34a">
+                  <span id="s4-key">AIzaSy••••••••••••••••••••••••7xQ2m</span>
+                </div>
+                <div style="margin-top: 28px; display: flex; align-items: center; gap: 20px">
+                  <div id="s4-btn" class="app-btn">Verify &amp; connect key</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="cursor4" class="cursor-wrap">
+              <div id="ring4" class="click-ring"></div>
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="#171717" stroke="#ffffff" stroke-width="1.8">
+                <path d="M4 3l16 7-7 2-2 7L4 3z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Persistent Timeline Progress Bar -->
+      <div class="clip" data-start="0" data-duration="24" data-track-index="1" style="pointer-events: none" data-layout-allow-overlap>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Global progress bar across 24s
+      tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: 24, ease: "none" }, 0);
+
+      // Scene 1 (0s - 6s)
+      tl.fromTo("#s1-inner", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0);
+      tl.fromTo("#s1-typed", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 0.8);
+      tl.fromTo("#cursor1", { x: 640, y: 220 }, { x: 120, y: 452, duration: 1.3, ease: "power2.inOut" }, 1.4);
+      tl.to("#s1-btn", { scale: 0.94, duration: 0.12, ease: "power2.in" }, 2.8);
+      tl.to("#s1-btn", { scale: 1, backgroundColor: "#1557b0", duration: 0.18, ease: "power2.out" }, 2.92);
+      tl.fromTo("#ring1", { scale: 0.4, opacity: 1 }, { scale: 1.8, opacity: 0, duration: 0.55, ease: "power2.out" }, 2.8);
+
+      // Scene 2 (6s - 12s)
+      tl.fromTo("#s2-inner", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 6.0);
+      tl.fromTo("#cursor2", { x: 620, y: 180 }, { x: 120, y: 382, duration: 1.3, ease: "power2.inOut" }, 6.8);
+      tl.to("#s2-btn", { scale: 0.94, duration: 0.12, ease: "power2.in" }, 8.2);
+      tl.to("#s2-btn", { scale: 1, duration: 0.18, ease: "power2.out" }, 8.32);
+      tl.fromTo("#ring2", { scale: 0.4, opacity: 1 }, { scale: 1.8, opacity: 0, duration: 0.55, ease: "power2.out" }, 8.2);
+      tl.fromTo("#s2-ok", { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, 8.55);
+
+      // Scene 3 (12s - 18s)
+      tl.fromTo("#s3-inner", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 12.0);
+      tl.fromTo("#s3-modal", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 12.7);
+      tl.fromTo("#cursor3", { x: 650, y: 140 }, { x: 675, y: 365, duration: 1.3, ease: "power2.inOut" }, 13.3);
+      tl.to("#s3-copy", { scale: 0.93, duration: 0.12, ease: "power2.in" }, 14.7);
+      tl.to("#s3-copy", { scale: 1, backgroundColor: "#15803d", duration: 0.18, ease: "power2.out" }, 14.82);
+      tl.fromTo("#ring3", { scale: 0.4, opacity: 1 }, { scale: 1.8, opacity: 0, duration: 0.55, ease: "power2.out" }, 14.7);
+      tl.fromTo("#s3-copied", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 15.05);
+
+      // Scene 4 (18s - 24s)
+      tl.fromTo("#s4-inner", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 18.0);
+      tl.fromTo("#s4-key", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 18.7);
+      tl.fromTo("#cursor4", { x: 610, y: 250 }, { x: 185, y: 376, duration: 1.2, ease: "power2.inOut" }, 19.3);
+      tl.to("#s4-btn", { scale: 0.94, duration: 0.12, ease: "power2.in" }, 20.6);
+      tl.to("#s4-btn", { scale: 1, backgroundColor: "#15803d", duration: 0.18, ease: "power2.out" }, 20.72);
+      tl.fromTo("#ring4", { scale: 0.4, opacity: 1 }, { scale: 1.8, opacity: 0, duration: 0.55, ease: "power2.out" }, 20.6);
+      tl.fromTo("#s4-pill", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }, 20.95);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -4,8 +4,10 @@ import { useStore } from '../store';
 import { guessMapping, readImportFile, rowsToEntries, type ColumnMapping, type ImportTable } from '../lib/importer';
 import { ENTRY_FIELDS, type Entry } from '../types';
 import { COLUMN_LABELS } from '../lib/export';
-import { Alert, Button, Field, Modal, Segmented, inputCls } from './ui';
+import { Alert, Button, Checkbox, Field, Modal, Segmented, inputCls } from './ui';
 import { fmtNum } from '../lib/format';
+import { AgeGateInline } from './AgeGate';
+import { isAgeVerified13Plus } from '../lib/compliance';
 
 const REQUIRED: (keyof Entry)[] = ['text'];
 
@@ -20,6 +22,8 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'replace' | 'merge'>('replace');
   const [defaultVideo, setDefaultVideo] = useState('imported');
+  const [ageOk, setAgeOk] = useState(() => isAgeVerified13Plus());
+  const [rightsOk, setRightsOk] = useState(false);
 
   const reset = () => {
     setTable(null);
@@ -49,7 +53,7 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
   const preview = useMemo(() => (table ? rowsToEntries({ headers: table.headers, rows: table.rows.slice(0, 3) }, mapping, defaultVideo) : null), [table, mapping, defaultVideo]);
 
   const doImport = () => {
-    if (!table) return;
+    if (!table || !ageOk || !rightsOk) return;
     const { entries, videos, skipped } = rowsToEntries(table, mapping, defaultVideo.trim() || 'imported');
     if (!entries.length) {
       setError('No usable rows — map at least the comment text column');
@@ -75,20 +79,38 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
         table ? (
           <>
             <Button onClick={reset}>Choose another file</Button>
-            <Button variant="primary" onClick={doImport} disabled={REQUIRED.some((f) => !mapping[f])}>
+            <Button variant="primary" onClick={doImport} disabled={!ageOk || !rightsOk || REQUIRED.some((f) => !mapping[f])}>
               Import {fmtNum(table.rows.length)} rows
             </Button>
           </>
         ) : undefined
       }
     >
+      <div className="mb-4 space-y-3">
+        <AgeGateInline onVerified={() => setAgeOk(true)} />
+        <Checkbox
+          checked={rightsOk}
+          onChange={setRightsOk}
+          label="I confirm I am 13+, have permission to process this file, and it contains no infringing content or children's personal data."
+        />
+      </div>
       {!table ? (
         <div className="space-y-4">
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/[0.16] bg-[#fafafa] px-6 py-12 text-center transition-colors duration-150 hover:border-[#171717] dark:border-white/[0.16] dark:bg-[#141415] dark:hover:border-[#ededed]">
+          <label
+            className={`flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/[0.16] bg-[#fafafa] px-6 py-12 text-center transition-colors duration-150 dark:border-white/[0.16] dark:bg-[#141415] ${
+              ageOk && rightsOk ? 'cursor-pointer hover:border-[#171717] dark:hover:border-[#ededed]' : 'cursor-not-allowed opacity-50'
+            }`}
+          >
             <Upload className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} />
             <span className="text-sm font-medium text-[#171717] dark:text-[#ededed]">{loading ? 'Reading…' : 'Select a .csv or .json file'}</span>
-            <span className="text-xs text-[#737373] dark:text-[#85858b]">Processed locally in your browser</span>
-            <input type="file" accept=".csv,.json,.tsv,.txt,text/csv,application/json" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
+            <span className="text-xs text-[#737373] dark:text-[#85858b]">Processed locally in your browser — never uploaded to our server</span>
+            <input
+              type="file"
+              disabled={!ageOk || !rightsOk}
+              accept=".csv,.json,.tsv,.txt,text/csv,application/json"
+              className="sr-only"
+              onChange={(e) => onFile(e.target.files?.[0])}
+            />
           </label>
           {error && <Alert tone="error">{error}</Alert>}
           <p className="text-xs leading-5 text-[#737373] dark:text-[#85858b]">

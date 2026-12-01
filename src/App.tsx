@@ -8,7 +8,7 @@ import { AnalyzeView } from './components/AnalyzeView';
 import { DrawView } from './components/DrawView';
 import { ExportView } from './components/ExportView';
 import { Toasts } from './components/Toasts';
-import { Check, Download, Funnel, KeyRound, Trophy, Video } from 'lucide-react';
+import { Check, Download, Funnel, Trophy, Video } from 'lucide-react';
 import { cx, fmtNum } from './lib/format';
 import { useFilterResult } from './hooks';
 
@@ -26,14 +26,12 @@ function useTheme() {
 function Steps() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
-  const apiKey = useStore((s) => s.apiKey);
   const videos = useStore((s) => s.videos.length);
   const entries = useStore((s) => s.entries.length);
   const winners = useStore((s) => s.draw?.winners.length ?? 0);
   const { eligible } = useFilterResult();
 
-  const steps: { id: View; label: string; icon: typeof KeyRound; meta?: string; done?: boolean }[] = [
-    { id: 'key', label: 'API key', icon: KeyRound, done: !!apiKey || entries > 0 },
+  const steps: { id: View; label: string; icon: typeof Video; meta?: string; done?: boolean }[] = [
     { id: 'videos', label: 'Videos', icon: Video, meta: videos ? fmtNum(videos) : undefined, done: entries > 0 },
     { id: 'analyze', label: 'Rules & comments', icon: Funnel, meta: entries ? `${fmtNum(eligible.length)}/${fmtNum(entries)}` : undefined, done: entries > 0 && (view === 'draw' || view === 'export') },
     { id: 'draw', label: 'Pick winner', icon: Trophy, meta: winners ? fmtNum(winners) : undefined, done: winners > 0 },
@@ -77,10 +75,34 @@ function Steps() {
 export default function App() {
   useTheme();
   const view = useStore((s) => s.view);
+  const apiKey = useStore((s) => s.apiKey);
+  const keyStatus = useStore((s) => s.keyStatus);
+  const testKey = useStore((s) => s.testKey);
   const initAuth = useStore((s) => s.initAuth);
+
   useEffect(() => {
     initAuth();
   }, [initAuth]);
+
+  // Verify any saved key on initial load, and re-verify when returning to the tab after 10+ minutes
+  useEffect(() => {
+    if (apiKey && keyStatus === 'untested') {
+      void testKey();
+    }
+  }, [apiKey, keyStatus, testKey]);
+
+  useEffect(() => {
+    const RECHECK_MS = 10 * 60 * 1000;
+    const onFocus = () => {
+      const { apiKey: k, keyStatus: st, keyCheckedAt } = useStore.getState();
+      if (k && st !== 'testing' && (!keyCheckedAt || Date.now() - keyCheckedAt > RECHECK_MS)) {
+        void useStore.getState().testKey();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
+
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [view]);

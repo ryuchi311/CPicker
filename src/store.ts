@@ -28,7 +28,13 @@ export interface Toast {
 const SETTINGS_KEY = 'ycp.settings';
 
 const DRAW_MODES: DrawMode[] = ['slot', 'wheel', 'cards', 'matrix', 'gacha', 'race'];
-const DRAW_SPEEDS: DrawSpeed[] = ['fast', 'normal', 'suspense', 'dramatic'];
+const DRAW_SPEEDS: DrawSpeed[] = ['fast', 'normal', 'suspense', 'dramatic', 'custom'];
+
+function clampCustomSeconds(n: unknown): number {
+  const num = typeof n === 'number' ? n : Number(n);
+  if (!Number.isFinite(num)) return 10;
+  return Math.max(1, Math.min(30, Math.round(num * 2) / 2));
+}
 
 function loadSettings(): Settings {
   try {
@@ -40,6 +46,7 @@ function loadSettings(): Settings {
         exportColumns: Array.isArray(s.exportColumns) ? s.exportColumns.filter((c) => ENTRY_FIELDS.includes(c)) : DEFAULT_EXPORT_COLUMNS,
         drawMode: s.drawMode && DRAW_MODES.includes(s.drawMode) ? s.drawMode : 'slot',
         drawSpeed: s.drawSpeedCustomized && s.drawSpeed && DRAW_SPEEDS.includes(s.drawSpeed) ? s.drawSpeed : 'dramatic',
+        drawCustomSeconds: clampCustomSeconds(s.drawCustomSeconds),
         drawSpeedCustomized: Boolean(s.drawSpeedCustomized),
         drawSound: typeof s.drawSound === 'boolean' ? s.drawSound : true,
       };
@@ -47,7 +54,7 @@ function loadSettings(): Settings {
   } catch {
     /* ignore */
   }
-  return { theme: 'system', exportColumns: DEFAULT_EXPORT_COLUMNS, drawMode: 'slot', drawSpeed: 'dramatic', drawSpeedCustomized: false, drawSound: true };
+  return { theme: 'system', exportColumns: DEFAULT_EXPORT_COLUMNS, drawMode: 'slot', drawSpeed: 'dramatic', drawCustomSeconds: 10, drawSpeedCustomized: false, drawSound: true };
 }
 
 interface State {
@@ -124,6 +131,7 @@ interface Actions {
   setTheme: (t: Settings['theme']) => void;
   setDrawMode: (m: DrawMode) => void;
   setDrawSpeed: (sp: DrawSpeed) => void;
+  setDrawCustomSeconds: (sec: number) => void;
   setDrawSound: (on: boolean) => void;
   setExportColumns: (c: (keyof Entry)[]) => void;
   initAuth: () => Promise<void>;
@@ -446,6 +454,12 @@ export const useStore = create<State & Actions>()((set, get) => {
     },
     setDrawSpeed: (drawSpeed) => {
       const settings = { ...get().settings, drawSpeed, drawSpeedCustomized: true };
+      set({ settings });
+      persistSettings(settings);
+    },
+    setDrawCustomSeconds: (sec) => {
+      const drawCustomSeconds = clampCustomSeconds(sec);
+      const settings = { ...get().settings, drawSpeed: 'custom' as DrawSpeed, drawCustomSeconds, drawSpeedCustomized: true };
       set({ settings });
       persistSettings(settings);
     },

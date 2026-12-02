@@ -159,13 +159,14 @@ export interface DrawResult {
 }
 
 export type DrawMode = 'slot' | 'wheel' | 'cards' | 'matrix' | 'gacha' | 'race';
-export type DrawSpeed = 'fast' | 'normal' | 'suspense' | 'dramatic';
+export type DrawSpeed = 'fast' | 'normal' | 'suspense' | 'dramatic' | 'custom';
 
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
   exportColumns: (keyof Entry)[];
   drawMode?: DrawMode;
   drawSpeed?: DrawSpeed;
+  drawCustomSeconds?: number;
   drawSpeedCustomized?: boolean;
   drawSound?: boolean;
 }

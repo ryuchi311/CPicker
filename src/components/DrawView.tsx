@@ -51,12 +51,22 @@ export const DRAW_MODE_OPTIONS: { value: DrawMode; label: string; desc: string; 
   { value: 'matrix', label: 'Cipher lock', desc: 'Character decode', icon: Hash },
 ];
 
-export const DRAW_SPEED_OPTIONS: { value: DrawSpeed; label: string; hint: string; mult: number; ticks: number }[] = [
-  { value: 'fast', label: 'Fast', hint: '1.5s', mult: 0.55, ticks: 14 },
-  { value: 'normal', label: 'Normal', hint: '3s', mult: 1, ticks: 24 },
-  { value: 'suspense', label: 'Suspense', hint: '5.5s', mult: 1.75, ticks: 32 },
-  { value: 'dramatic', label: 'Dramatic', hint: '8s', mult: 2.5, ticks: 40 },
+export const DRAW_SPEED_OPTIONS: { value: DrawSpeed; label: string; hint: string; seconds: number }[] = [
+  { value: 'fast', label: 'Fast', hint: '1.5s', seconds: 1.5 },
+  { value: 'normal', label: 'Normal', hint: '3s', seconds: 3 },
+  { value: 'suspense', label: 'Suspense', hint: '5.5s', seconds: 5.5 },
+  { value: 'dramatic', label: 'Dramatic', hint: '8s', seconds: 8 },
+  { value: 'custom', label: 'Custom', hint: 'Custom', seconds: 10 },
 ];
+
+function resolveSpeedSeconds(speed: DrawSpeed, customSeconds: number): number {
+  if (speed === 'custom') return Math.max(1, Math.min(30, customSeconds || 10));
+  return DRAW_SPEED_OPTIONS.find((s) => s.value === speed)?.seconds ?? 8;
+}
+
+function formatSecondsHint(sec: number): string {
+  return `${Number.isInteger(sec) ? sec : sec.toFixed(1)}s`;
+}
 
 function initials(name: string): string {
   const clean = name.replace(/^@/, '').trim();
@@ -619,6 +629,7 @@ function ConfirmDrawModal({
   isRedraw,
   mode,
   speed,
+  customSeconds,
   winnersCount,
   alternatesCount,
   eligibleCount,
@@ -630,6 +641,7 @@ function ConfirmDrawModal({
   isRedraw: boolean;
   mode: DrawMode;
   speed: DrawSpeed;
+  customSeconds: number;
   winnersCount: number;
   alternatesCount: number;
   eligibleCount: number;
@@ -674,7 +686,7 @@ function ConfirmDrawModal({
   };
 
   const modeInfo = DRAW_MODE_OPTIONS.find((m) => m.value === mode) ?? DRAW_MODE_OPTIONS[0];
-  const speedInfo = DRAW_SPEED_OPTIONS.find((s) => s.value === speed) ?? DRAW_SPEED_OPTIONS[3];
+  const speedHint = formatSecondsHint(resolveSpeedSeconds(speed, customSeconds));
 
   return (
     <Modal open={open} onClose={onClose} title={isRedraw ? 'Confirm new draw' : 'Confirm draw'}>
@@ -700,7 +712,7 @@ function ConfirmDrawModal({
           </div>
           <div>
             <div className="text-xs text-[#737373] dark:text-[#85858b]">Speed</div>
-            <div className="mt-1 truncate font-mono text-xs font-medium tabular-nums">{speedInfo.hint}</div>
+            <div className="mt-1 truncate font-mono text-xs font-medium tabular-nums">{speedHint}</div>
           </div>
         </div>
 
@@ -1022,6 +1034,8 @@ export function DrawView() {
   const setDrawMode = useStore((s) => s.setDrawMode);
   const drawSpeed = useStore((s) => s.settings.drawSpeed ?? 'dramatic');
   const setDrawSpeed = useStore((s) => s.setDrawSpeed);
+  const drawCustomSeconds = useStore((s) => s.settings.drawCustomSeconds ?? 10);
+  const setDrawCustomSeconds = useStore((s) => s.setDrawCustomSeconds);
   const drawSound = useStore((s) => s.settings.drawSound ?? true);
   const setDrawSound = useStore((s) => s.setDrawSound);
   const draw = useStore((s) => s.draw);
@@ -1079,7 +1093,7 @@ export function DrawView() {
       const mode = drawMode;
       const speed = drawSpeed;
       const sound = drawSound;
-      const speedSpec = DRAW_SPEED_OPTIONS.find((s) => s.value === speed) ?? DRAW_SPEED_OPTIONS[3];
+      const targetSec = resolveSpeedSeconds(speed, drawCustomSeconds);
 
       const result = await runDraw(eligible, config, {
         filters,
@@ -1096,9 +1110,15 @@ export function DrawView() {
       const wheelSpec = animatedTargets.map((t, idx) => buildWheelSlices(eligible, t.entry, idx + 1));
       const raceSpec = animatedTargets.map((t, idx) => buildContenders(eligible, t.entry, idx + 1));
 
-      const baseTicks = animatedTargets.length === 1 ? speedSpec.ticks : Math.max(10, Math.floor((speedSpec.ticks + 8) / animatedTargets.length));
-      const ticksPerSlot = mode === 'wheel' ? Math.round(baseTicks * 1.25) : baseTicks;
+      const slotTargetMs = Math.max(800, Math.round((targetSec * 1000) / Math.max(1, animatedTargets.length === 1 ? 1 : animatedTargets.length * 0.65)));
+      const baseTicks = Math.max(12, Math.min(64, Math.round((slotTargetMs / 1000) * (mode === 'wheel' ? 6.5 : 5.5))));
+      const ticksPerSlot = baseTicks;
       const totalTicks = animatedTargets.length * (ticksPerSlot + 1);
+      const exp = targetSec >= 5 ? 3.0 : 2.1;
+      const rawWeights = Array.from({ length: ticksPerSlot }, (_, i) => 1 + 4.5 * Math.pow(i / ticksPerSlot, exp));
+      const weightSum = rawWeights.reduce((a, b) => a + b, 0) || 1;
+      const tickDelays = rawWeights.map((w) => Math.max(24, Math.round((w / weightSum) * slotTargetMs)));
+      const holdScale = Math.max(0.65, Math.min(1.4, targetSec / 5));
 
       let slotIdx = 0;
       let tickInSlot = 0;
@@ -1147,7 +1167,7 @@ export function DrawView() {
           });
           slotIdx++;
           tickInSlot = 0;
-          const holdMs = Math.round((slotIdx >= animatedTargets.length ? 850 : 620) * Math.min(1.4, speedSpec.mult));
+          const holdMs = Math.round((slotIdx >= animatedTargets.length ? 850 : 620) * holdScale);
           timerRef.current = window.setTimeout(step, holdMs);
         } else {
           const progress = tickInSlot / ticksPerSlot;
@@ -1173,10 +1193,8 @@ export function DrawView() {
             wheelWinIndex: wSpec.winIndex,
             contenders: rSpec,
           });
+          const delay = tickDelays[tickInSlot] ?? 80;
           tickInSlot++;
-          const exp = speed === 'dramatic' || speed === 'suspense' ? 3.0 : 2.1;
-          const baseDelay = mode === 'wheel' ? 42 : 34;
-          const delay = Math.round((baseDelay + Math.pow(progress, exp) * 185) * speedSpec.mult);
           timerRef.current = window.setTimeout(step, delay);
         }
       };
@@ -1273,7 +1291,7 @@ export function DrawView() {
                   <Gauge className="size-4 text-[#737373] dark:text-[#85858b]" strokeWidth={1.5} /> Speed
                 </span>
                 <span className="font-mono text-xs tabular-nums text-[#737373] dark:text-[#85858b]">
-                  {DRAW_SPEED_OPTIONS.find((s) => s.value === drawSpeed)?.hint}
+                  {formatSecondsHint(resolveSpeedSeconds(drawSpeed, drawCustomSeconds))}
                 </span>
               </div>
               <Segmented<DrawSpeed>
@@ -1282,6 +1300,48 @@ export function DrawView() {
                 onChange={setDrawSpeed}
                 options={DRAW_SPEED_OPTIONS.map((s) => ({ value: s.value, label: s.label }))}
               />
+              {drawSpeed === 'custom' && (
+                <div className="mt-2.5 space-y-2 rounded-lg border border-black/[0.08] bg-[#fafafa] p-3 dark:border-white/[0.08] dark:bg-[#141415]">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label htmlFor="custom-speed-range" className="text-[#525252] dark:text-[#a1a1a6]">
+                      Custom duration
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        max={30}
+                        step={0.5}
+                        disabled={spinning}
+                        value={drawCustomSeconds}
+                        onChange={(e) => {
+                          const v = parseFloat(e.target.value);
+                          if (!Number.isNaN(v)) setDrawCustomSeconds(v);
+                        }}
+                        aria-label="Custom duration in seconds"
+                        className="h-7 w-16 rounded-[6px] border border-black/[0.12] bg-white px-2 text-right font-mono text-xs tabular-nums text-[#171717] dark:border-white/[0.12] dark:bg-[#19191b] dark:text-[#ededed]"
+                      />
+                      <span className="font-mono text-xs text-[#737373] dark:text-[#85858b]">sec</span>
+                    </div>
+                  </div>
+                  <input
+                    id="custom-speed-range"
+                    type="range"
+                    min={1}
+                    max={30}
+                    step={0.5}
+                    disabled={spinning}
+                    value={drawCustomSeconds}
+                    onChange={(e) => setDrawCustomSeconds(parseFloat(e.target.value))}
+                    className="h-1.5 w-full cursor-pointer accent-[#c81e1e] dark:accent-[#e5484d]"
+                  />
+                  <div className="flex justify-between font-mono text-[11px] tabular-nums text-[#737373] dark:text-[#85858b]">
+                    <span>1s</span>
+                    <span>15s</span>
+                    <span>30s</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <Toggle
@@ -1346,7 +1406,10 @@ export function DrawView() {
                 </Button>
               }
             >
-              {DRAW_MODE_OPTIONS.find((m) => m.value === drawMode)?.label} · {DRAW_SPEED_OPTIONS.find((s) => s.value === drawSpeed)?.label} speed
+              {DRAW_MODE_OPTIONS.find((m) => m.value === drawMode)?.label} ·{' '}
+              {drawSpeed === 'custom'
+                ? `${formatSecondsHint(drawCustomSeconds)} custom speed`
+                : `${DRAW_SPEED_OPTIONS.find((s) => s.value === drawSpeed)?.label} speed`}
             </EmptyState>
           )}
 
@@ -1477,6 +1540,7 @@ export function DrawView() {
         isRedraw={!!draw}
         mode={drawMode}
         speed={drawSpeed}
+        customSeconds={drawCustomSeconds}
         winnersCount={config.winners}
         alternatesCount={config.alternates}
         eligibleCount={eligible.length}
